@@ -1,42 +1,74 @@
-# Document editor
+<p align="center"><img src="docs/banner.png" alt="Just open the file. The words Sign in to continue, Start your free trial and Download our app are crossed out, next to a Word document open in the editor." width="100%"></p>
 
-Open, edit and save Word documents in your browser. There is no sign-in, nothing to install, no ads and no cost.
+<h1 align="center">Document editor</h1>
 
-Drop a .docx file on the page, make your changes and press Save. Your file never leaves your computer. The page is set up so that the browser blocks it from sending data anywhere, and it does not keep copies of your documents.
+<p align="center"><b>Open, edit and save Word files in your browser.</b><br>
+No sign-in. Nothing to install. No ads. Your file never leaves your computer.</p>
 
-## What you can do
+## You know this feeling
 
-**Text.** Change fonts, sizes, colors and highlighting. Use bold, italic, underline, strikethrough, superscript and subscript. Pick headings and other styles, set alignment, spacing and indents, and add links and page breaks.
+You sit down at a new computer. You have one Word file and one typo to fix. Then this happens.
 
-**Lists, tables and pictures.** Make bulleted and numbered lists with several levels. Add tables, add or remove rows and columns, drag column edges, merge and split cells, and color cells. Add pictures by choosing, pasting or dropping them, and drag the corner to resize.
+<p align="center"><img src="docs/open.gif" alt="Pop-ups asking you to sign in, pay and download pile up over a file. Then the same file is dropped on this page and simply opens." width="100%"></p>
 
-**Finding things.** Search the document and replace one match or all of them. Comments and footnotes are listed in a side panel.
+This app skips all of that. Drop the file on the page and start typing.
 
-**Saving.** In Chrome and Edge, Save writes back to the file you opened. Other browsers download a copy. "Print or PDF" prints the document or saves it as a PDF.
+## See the whole thing, with sound
 
-After the first visit the page also opens without an internet connection.
+<p align="center"><a href="docs/demo.mp4"><img src="docs/video.jpg" alt="Watch the 38 second video" width="80%"></a></p>
 
-## How your formatting is protected
+## Do the everyday things
 
-Many simple editors rebuild the whole file when they save, and formatting gets lost on the way. This one changes only the paragraphs and tables you edited. Everything else goes back into the file exactly as it was, including parts the editor cannot show.
+<table>
+<tr>
+<td width="50%"><img src="docs/text.gif" alt="Fixing a typo and highlighting words"><br><b>Fix a typo, mark what matters.</b> Fonts, sizes, colors, headings, lists, spacing and links are all there.</td>
+<td width="50%"><img src="docs/table.gif" alt="Adding a row to a table and filling it in"><br><b>Grow a table.</b> Add rows and columns, merge cells, drag the edges, color the boxes.</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/replace.gif" alt="Replacing the word hotel with cabin everywhere"><br><b>The hotel is now a cabin.</b> Change a word everywhere with one press.</td>
+<td width="50%"><img src="docs/picture.gif" alt="Dropping a picture into the page"><br><b>Drop in a picture.</b> Then pull its corner to resize it.</td>
+</tr>
+</table>
 
-## Current limits
+When you are done, press Save. Chrome and Edge write straight back to your file, and other browsers download a copy. You can also print, or save a PDF.
 
-- Only .docx files (also .docm and .dotx). Older .doc files and password-protected files cannot be opened yet.
-- Page breaks can differ a little from Word, mostly when a font is missing on the computer.
-- Headers, footers, comments, footnotes, equations and automatic citations are shown and kept, but not editable.
-- Tracked changes are shown and kept. Your own edits are not tracked, and changes cannot be accepted or rejected here yet.
+## Your formatting survives
+
+Many simple editors rebuild your whole file when they save it, and that is how things break. This one touches only the paragraphs and tables you edited.
+
+<p align="center"><img src="docs/keep.png" alt="Everything in the file is copied as it was. Only the paragraph you edited changes." width="100%"></p>
+
+Even the parts it cannot show, such as charts, go back into your file untouched.
+
+## Your file is your business
+
+There is no server, so there is nowhere for your file to go. The page also tells the browser to block it from sending data anywhere, and it keeps no copy of your documents. After the first visit it even opens with the internet switched off.
+
+## What it cannot do yet
+
+It is made for quick, everyday edits. Keep a backup of anything important.
+
+<details>
+<summary><b>See the full list</b></summary>
+
+- It opens .docx files (also .docm and .dotx). Old .doc files and password-protected files do not open yet.
+- Headers, footers, comments, footnotes, equations and automatic citations are shown and kept, but cannot be edited.
+- Tracked changes are shown and kept. Your own edits are not tracked, and changes cannot be accepted or rejected here.
 - Charts, drawings and some older picture types appear as gray boxes. They stay in the file.
 - Text in several columns is shown as one column, and all pages are shown at one size. The file keeps its own layout.
+- Page breaks can differ a little from Word, mostly when a font is missing on the computer.
 
-Keep a backup of important documents, as you would with any editor.
+</details>
 
-## How it works
+## For the curious
 
-The app is plain HTML, CSS and JavaScript with no build step. A .docx file is a ZIP archive of XML files. `js/zip.js` opens the archive, `js/docfile.js` and `js/read.js` read the styles and text, `js/editor.js` handles editing, `js/pages.js` lays out the pages, and `js/write.js` puts your changes back. Typing and selection are handled by [ProseMirror](https://prosemirror.net), an open-source editing library.
+<details>
+<summary><b>How it works inside</b></summary>
 
-## License
+It is plain HTML, CSS and JavaScript, with no build step. A .docx file is really a ZIP archive full of text files. `js/zip.js` opens the archive, `js/docfile.js` and `js/read.js` read the styles and text, `js/editor.js` handles editing, `js/pages.js` lays out the pages, and `js/write.js` puts your changes back. Typing and selecting are handled by [ProseMirror](https://prosemirror.net), an open-source editing library.
 
-MIT. See `LICENSE`. Libraries used are listed in `THIRD-PARTY-NOTICES.md`.
+</details>
 
-Word is a trademark of Microsoft. This project is independent and is not connected with or endorsed by Microsoft.
+Free under the [MIT license](LICENSE). The libraries it uses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The voice in the video is [Kokoro](https://github.com/hexgrad/kokoro), an open-source voice.
+
+<sub>Word is a trademark of Microsoft. This project is independent and is not connected with or endorsed by Microsoft.</sub>
