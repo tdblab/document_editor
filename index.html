@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- This rule stops the page from sending anything anywhere: no uploads, no tracking, no outside code. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Open, edit and save Word documents in your browser. No sign-in, no install, no ads. Files stay on your computer.">
+<title>Document editor</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="start">
+<header id="top" hidden>
+  <div class="row file">
+    <input id="name" aria-label="File name" spellcheck="false">
+    <span id="state" role="status"></span>
+    <span class="push"></span>
+    <button id="b-new">New</button>
+    <button id="b-open">Open</button>
+    <button id="b-print">Print or PDF</button>
+    <button id="b-save" class="main">Save</button>
+  </div>
+  <div class="row tools" id="tools" role="toolbar" aria-label="Formatting"></div>
+  <div class="row tools" id="table-tools" role="toolbar" aria-label="Table" hidden></div>
+  <form class="row find" id="find" hidden>
+    <input id="f-text" placeholder="Find" aria-label="Find" autocomplete="off">
+    <span id="f-count" role="status"></span>
+    <button type="button" id="f-prev" title="Previous">Previous</button>
+    <button type="submit" id="f-next" title="Next">Next</button>
+    <label><input type="checkbox" id="f-case"> Match case</label>
+    <input id="r-text" placeholder="Replace with" aria-label="Replace with" autocomplete="off">
+    <button type="button" id="r-one">Replace</button>
+    <button type="button" id="r-all">Replace all</button>
+    <span class="push"></span>
+    <button type="button" id="f-close">Close</button>
+  </form>
+  <div class="row notice" id="notice" hidden><span></span><button>Got it</button></div>
+</header>
+
+<main>
+  <section id="welcome">
+    <div class="leaf" id="leaf">
+      <h1>Drop a Word file on this page</h1>
+      <p>It opens right here. No sign-in, nothing to install, and the file never leaves this computer.</p>
+      <div class="acts">
+        <button id="w-open" class="main">Choose a file</button>
+        <button id="w-new">Start a blank page</button>
+      </div>
+      <p id="w-error" role="alert"></p>
+      <small>Works with .docx files. Free and open source.<br>Word is a trademark of Microsoft. This app is independent and not connected with Microsoft.</small>
+    </div>
+  </section>
+  <div class="desk" id="desk" hidden>
+    <div class="sheet" id="sheet"><div id="mount"></div><div class="layer" id="layer" aria-hidden="true"></div></div>
+  </div>
+  <aside id="side" hidden aria-label="Comments and notes"></aside>
+</main>
+
+<footer id="foot" hidden>
+  <span id="pages"></span><span id="words"></span>
+  <button id="b-side" aria-expanded="false" hidden></button>
+  <span class="push"></span>
+  <span class="quiet">Stays on this computer</span>
+  <button id="z-out" aria-label="Zoom out">&minus;</button><button id="z-now" title="Back to 100%">100%</button><button id="z-in" aria-label="Zoom in">+</button>
+</footer>
+<div id="toast" role="status"></div>
+<dialog id="ask"></dialog>
+<input type="file" id="pick" accept=".docx,.docm,.dotx" hidden>
+<input type="file" id="pick-img" accept="image/*" hidden>
+
+<script src="lib/prosemirror.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/docfile.js"></script>
+<script src="js/math.js"></script>
+<script src="js/schema.js"></script>
+<script src="js/read.js"></script>
+<script src="js/write.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
