@@ -4,7 +4,7 @@ Open, edit and save Word documents in your browser. There is no sign-in, nothing
 
 Drop a .docx file on the page, make your changes and press Save. Your file never leaves your computer. The page is set up so that the browser blocks it from sending data anywhere, and it does not keep copies of your documents.
 
-https://tirthadasbanerjee.com/document_editor/
+Access the app here: https://tirthadasbanerjee.com/document_editor/
 
 ## What you can do
 
