@@ -15,7 +15,11 @@ This app skips all of that. Drop the file on the page and start typing.
 
 ## See the whole thing, with sound
 
-<p align="center"><a href="docs/demo.mp4"><img src="docs/video.jpg" alt="Watch the 38 second video" width="80%"></a></p>
+
+
+https://github.com/user-attachments/assets/f9d861fa-6133-4967-b2c1-2d35c26f4d66
+
+
 
 ## Do the everyday things
 
