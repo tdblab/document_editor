@@ -4,6 +4,8 @@ Open, edit and save Word documents in your browser. There is no sign-in, nothing
 
 Drop a .docx file on the page, make your changes and press Save. Your file never leaves your computer. The page is set up so that the browser blocks it from sending data anywhere, and it does not keep copies of your documents.
 
+https://tirthadasbanerjee.com/document_editor/
+
 ## What you can do
 
 **Text.** Change fonts, sizes, colors and highlighting. Use bold, italic, underline, strikethrough, superscript and subscript. Pick headings and other styles, set alignment, spacing and indents, and add links and page breaks.
