@@ -13,6 +13,8 @@ You sit down at a new computer. You have one Word file and one typo to fix. Then
 
 This app skips all of that. Drop the file on the page and start typing.
 
+Access here: https://tirthadasbanerjee.com/document_editor/
+
 ## See the whole thing, with sound
 
 
