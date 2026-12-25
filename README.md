@@ -15,7 +15,11 @@ This app skips all of that. Drop the file on the page and start working.
 
 ## See the whole thing, with sound
 
-<p align="center"><a href="docs/demo.mp4"><img src="docs/video.jpg" alt="Watch the short video" width="80%"></a></p>
+
+
+https://github.com/user-attachments/assets/25a275b3-51a4-4d9b-a5d6-16bc256d2dbf
+
+
 
 ## Documents, the way you need them
 
