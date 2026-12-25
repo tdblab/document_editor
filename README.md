@@ -32,6 +32,12 @@ Done? Press **Home** and drop the next one.
 </tr>
 </table>
 
+<p align="center"><img src="docs/writing.gif" alt="A first draft with mistakes. The page underlines them, and each one is fixed with a click." width="100%"></p>
+
+**A second pair of eyes on your writing.** Press **Writing** and the page checks your English as you type. It marks spelling, grammar and long-winded phrases, says what is wrong in plain words, and fixes it with one click. It knows that *confocal* and *crispant* are real words, catches "the cells was" and "30 minute", and leaves gene names, species names in italics and your own words alone.
+
+Writing helpers usually send everything you type to a company. This one runs on your computer, so an unpublished paper stays unpublished. It even works with the internet switched off once you have used it.
+
 Charts, shapes, text boxes and watermarks show up where they belong, and footnotes sit at the bottom of the page. Double-click a header, a footer, a note or a text box to change it. You can turn a single page sideways, add a table of contents, or jump around with the outline.
 
 **Check the document** finds doubled words, stray spaces, headings that skip a level, broken references, very long sentences and pictures that nobody has described yet. When you are done, save it as Word, PDF, a web page, Markdown or plain text.
@@ -96,6 +102,7 @@ It covers everyday work, not every corner of the big office programs. Keep a bac
 - Recording covers added and deleted words and paragraphs. Changes to the look of the text, to tables and to headers or notes are not recorded.
 - Charts and shapes are shown and can be resized, but their numbers and forms cannot be changed. Some diagrams are shown as simple boxes.
 - Comparing two versions looks at the words, not at the formatting.
+- The writing check reads English only: American, British, Australian, Canadian and Indian. It marks and fixes mistakes, but it does not rewrite paragraphs. It does not look at headers, notes or text boxes. No checker finds everything, so read important text once more.
 
 **Sheets**
 - Macros do not run, but stay in the file. Pivot tables keep their last result.
@@ -114,7 +121,7 @@ It covers everyday work, not every corner of the big office programs. Keep a bac
 <details>
 <summary><b>How it works inside</b></summary>
 
-It is plain HTML, CSS and JavaScript, with no build step. Office files are really ZIP archives full of text files. `js/shared` opens the archive and draws charts. The document code sits in `js` and `js/word`, the sheet code in `js/sheets` and the slide code in `js/slides`. The formula engine, statistics, charts and shapes were all written for this project. Typing and selecting text are handled by [ProseMirror](https://prosemirror.net), an open-source editing library.
+It is plain HTML, CSS and JavaScript, with no build step. Office files are really ZIP archives full of text files. `js/shared` opens the archive and draws charts. The document code sits in `js` and `js/word`, the sheet code in `js/sheets` and the slide code in `js/slides`. The formula engine, statistics, charts and shapes were all written for this project. Typing and selecting text are handled by [ProseMirror](https://prosemirror.net), an open-source editing library. The writing check combines [Harper](https://github.com/Automattic/harper), an open-source grammar engine that includes a small language model, with extra rules and lab vocabulary written for this project. It runs in a background thread, so typing stays smooth.
 
 </details>
 

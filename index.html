@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- This rule stops the page from sending anything anywhere: no uploads, no tracking, no outside code. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self' blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Open, edit and save Word, Excel and PowerPoint files in your browser. No sign-in, no install, no ads. Files stay on your computer.">
 <title>Document Editor: open Word, Excel and PowerPoint files</title>
@@ -81,6 +81,7 @@
 <footer id="foot" hidden>
   <span id="pages"></span><span id="words"></span><span id="sums" data-for="sheet"></span>
   <button id="b-side" aria-expanded="false" hidden></button>
+  <button id="b-write" hidden></button>
   <span class="push"></span>
   <span class="quiet">Stays on this computer</span>
   <button id="z-out" aria-label="Zoom out">&minus;</button><button id="z-now" title="Back to 100%">100%</button><button id="z-in" aria-label="Zoom in">+</button>
@@ -106,6 +107,7 @@
 <script src="js/word/review.js"></script>
 <script src="js/word/equation.js"></script>
 <script src="js/word/extras.js"></script>
+<script src="js/word/writing.js"></script>
 <script src="js/read.js"></script>
 <script src="js/write.js"></script>
 <script src="js/pages.js"></script>

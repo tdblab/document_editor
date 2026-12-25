@@ -10,7 +10,7 @@
     kind: 'word', root: 'desk',
     open: async (buffer, name) => show(await DE.DocFile.open(buffer, name)),
     blank: async () => show(await DE.DocFile.open(await (await DE.blank()).arrayBuffer(), 'Untitled.docx')),
-    leave() { dropPart(); if (pages) pages.destroy(); if (view) view.destroy(); if (DE.cur) DE.cur.close(); view = pages = null; DE.view = null; DE.cur = null; $('side').hidden = $('b-side').hidden = true; $('side').textContent = ''; $('table-tools').hidden = $('pic-tools').hidden = true; panelName = null; DE.speak(null); },
+    leave() { DE.writing.stop(); dropPart(); if (pages) pages.destroy(); if (view) view.destroy(); if (DE.cur) DE.cur.close(); view = pages = null; DE.view = null; DE.cur = null; $('side').hidden = $('b-side').hidden = true; $('side').textContent = ''; $('table-tools').hidden = $('pic-tools').hidden = true; panelName = null; DE.speak(null); },
     copy: () => DE.save(DE.cur, view.state.doc), dirty, blob: () => { endPart(true); lastDoc = view.state.doc; lastRev = DE.cur.partRev || 0; return DE.save(DE.cur, lastDoc); }, saved: () => { savedDoc = lastDoc; savedRev = lastRev; }, ext: () => (/\.(docm|dotx)$/i.exec(DE.cur.name) || ['.docx'])[0].toLowerCase(),
     find: () => openFind(), print: () => { prepare(); window.print(); }, zoom: (d) => setZoom(d === 0 ? 1 : Math.round(zoom * 10 + d * 10) / 10), focus: () => { if (view) act().focus(); }, link: () => linkBox(),
   };
@@ -43,6 +43,7 @@
     pages = DE.pagesNow = new DE.Pages(view, $('sheet'), $('layer'), (n) => { $('pages').textContent = n === 1 ? '1 page' : n + ' pages'; });
     pages.run(); fit();
     fillStyles(); fillFonts(); badge(); notices(d); refresh(); count();
+    DE.writing.start(view, { redraw: () => { if (panelName === 'writing') panel('writing', true); } });
     view.focus();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => pages.later(50));
     view.dom.querySelectorAll('img').forEach((i) => { if (!i.complete) i.addEventListener('load', () => pages.later(), { once: true }); });
@@ -92,7 +93,7 @@
   button(bar, 'table', 'Add a table', (b) => tableMenu(b)); button(bar, 'find', 'Find and replace' + key('F'), (b) => { void b; openFind(); }); 
   const wm = $('word-menus');
   button(wm, '', 'Add something to the page', (b) => insertMenu(b), null, 'Insert'); button(wm, '', 'Page size, margins and direction', (b) => pageMenu(b), null, 'Page');
-  button(wm, '', 'Comments, notes and tracked changes', (b) => { void b; panel(panelName === 'review' ? null : 'review'); }, null, 'Review'); button(wm, '', 'Outline, checks and other ways to save', (b) => moreMenu(b), null, 'More');
+  button(wm, '', 'Comments, notes and tracked changes', (b) => { void b; panel(panelName === 'review' ? null : 'review'); }, null, 'Review'); button(wm, '', 'Spelling, grammar and clearer writing', (b) => { void b; writing(); }, null, 'Writing'); button(wm, '', 'Outline, checks and other ways to save', (b) => moreMenu(b), null, 'More');
 
   const tb = $('table-tools');
   tb.append(el('b', { textContent: 'Table' }));
@@ -186,7 +187,7 @@
   const picked = () => { const s = view.state.selection; $('words').textContent = s.empty || s.to - s.from > 4e5 ? plural(total, 'word') : `${words(view.state.doc.textBetween(s.from, s.to, ' ', ' ')).toLocaleString()} of ${plural(total, 'word')}`; $('words').title = `About ${Math.max(1, Math.round(total / 230))} minutes to read`; };
   function changed(v, tr) {
     if (tr.getMeta(DE.pagesKey)) return;
-    if (tr.docChanged) { pages && pages.later(); clearTimeout(countTimer); countTimer = setTimeout(() => { if (view) { count(); badge(); if (panelName) panel(panelName, true); U.status(); } }, 300); $('state').textContent = 'Not saved yet'; }
+    if (tr.docChanged) { DE.writing.changed(); pages && pages.later(); clearTimeout(countTimer); countTimer = setTimeout(() => { if (view) { count(); badge(); if (panelName) panel(panelName, true); U.status(); } }, 300); $('state').textContent = 'Not saved yet'; }
     cancelAnimationFrame(uiFrame); uiFrame = requestAnimationFrame(() => { refresh(); if (view) picked(); });
   }
   const select = (from, to = from) => { const d = view.state.doc, $a = d.resolve(Math.min(from, d.content.size)), $b = d.resolve(Math.min(to, d.content.size)); view.dispatch(view.state.tr.setSelection(PM.state.TextSelection.between($a, $b))); showAt(from); };
@@ -304,11 +305,13 @@
   // ---- the side panel: review, outline, checks ----
   let panelName = null; const side = $('side'), ago = (w) => { const t = Date.parse(w); return isNaN(t) ? '' : new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); };
   function badge() { const c = DE.cur.commentList().filter((q) => DE.commentRange(view.state.doc, q.id)).length, ch = DE.changeList(view.state.doc).length, b = $('b-side'); b.hidden = !(c + ch); b.textContent = [ch && plural(ch, 'change'), c && plural(c, 'comment')].filter(Boolean).join(', ') + (DE.cur.track ? ', recording' : ''); if (!(c + ch) && DE.cur.track) { b.hidden = false; b.textContent = 'Recording changes'; } }
+  const writing = () => { if (panelName === 'writing') return panel(null); if (!DE.writing.on) DE.writing.turn(true); panel('writing'); };
+  $('b-write').onclick = writing;
   $('b-side').onclick = () => panel(panelName === 'review' ? null : 'review');
   function panel(name, keep) {
     const at_ = keep ? side.scrollTop : 0; if (keep && side.contains(document.activeElement) && /TEXTAREA/.test(document.activeElement.tagName)) return;
     panelName = name; side.hidden = !name; $('b-side').setAttribute('aria-expanded', String(name === 'review')); side.className = 'wide'; if (!name) { side.textContent = ''; pages && pages.later(60); return; }
-    side.replaceChildren(el('div', { className: 'side-head' }, el('h2', { textContent: { review: 'Review', outline: 'Outline', check: 'Document check' }[name] }), el('button', { type: 'button', textContent: 'Close', onclick: () => { panel(null); view.focus(); } })), ...({ review: reviewPanel, outline: outlinePanel, check: checkPanel }[name]())); side.scrollTop = at_;
+    side.replaceChildren(el('div', { className: 'side-head' }, el('h2', { textContent: { review: 'Review', writing: 'Writing', outline: 'Outline', check: 'Document check' }[name] }), el('button', { type: 'button', textContent: 'Close', onclick: () => { panel(null); view.focus(); } })), ...({ review: reviewPanel, writing: () => DE.writing.panel((f) => select(f.from, f.to)), outline: outlinePanel, check: checkPanel }[name]())); side.scrollTop = at_;
   }
   const grp = (title, ...c) => el('div', { className: 'grp' }, ...(title ? [el('h3', { textContent: title })] : []), ...c.filter(Boolean)), btn = (t, fn, o = {}) => el('button', { type: 'button', textContent: t, onclick: fn, ...o });
   async function askName() { if (DE.who.get()) return true; const r = await ask({ title: 'What name should others see?', text: 'It is shown next to your comments and changes, and kept only in this browser.', fields: [['n', 'Your name', '']], ok: 'Use this name' }); if (!r || !r.n) return false; DE.who.set(r.n); return true; }

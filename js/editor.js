@@ -456,7 +456,7 @@
   DE.createState = (doc) => EditorState.create({
     doc,
     plugins: [
-      findPlugin(), labels(), DE.pagesPlugin(), ...DE.sectionPlugins(), ownText(),
+      findPlugin(), DE.writingPlugin(), labels(), DE.pagesPlugin(), ...DE.sectionPlugins(), ownText(),
       PM.keymap.keymap({
         Enter: enter, Backspace: C.chainCommands(rubOut(-1), backspace), Delete: rubOut(1), Tab: tabKey, 'Shift-Tab': shiftTab, 'Shift-Enter': insert('hard_break'), 'Mod-Enter': insert('page_break'),
         'Mod-b': DE.toggle('bold'), 'Mod-i': DE.toggle('italic'), 'Mod-u': DE.toggle('ul'), 'Mod-z': H.undo, 'Mod-y': H.redo, 'Shift-Mod-z': H.redo,

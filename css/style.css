@@ -365,3 +365,13 @@ tr.pgap { display: table-row; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---- the writing helper ---- */
+.page .wr { cursor: pointer; text-decoration: underline; text-decoration-skip-ink: none; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.page .wr-spell { text-decoration-color: #c2410c; text-decoration-style: dotted; text-decoration-thickness: 3px; } .page .wr-grammar { text-decoration-color: #7c3aed; } .page .wr-clear { text-decoration-color: #b98900; text-decoration-style: dashed; }
+.page .wr:hover { background: #ffe94a66; }
+#wr-card { position: fixed; z-index: 30; width: max-content; max-width: min(340px, 94vw); background: var(--bar); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 26px #0003; padding: 12px 14px; font-size: 14px; } #wr-card p { margin: 3px 0 9px; }
+.wr-acts { display: flex; flex-wrap: wrap; gap: 6px; } .wr-acts button { border-color: var(--line); font-size: 13px; padding: 4px 10px; } .wr-acts .fix, #side .card-acts .fix { background: var(--on); font-weight: 600; }
+.card.wrc-spell { border-left: 4px solid #c2410c; } .card.wrc-grammar { border-left: 4px solid #7c3aed; } .card.wrc-clear { border-left: 4px solid #b98900; } .card mark { background: var(--marker); color: #1c2b26; border-radius: 2px; padding: 0 1px; } #side .card .item i { display: block; font-style: normal; font-size: 12.5px; color: var(--soft); margin-top: 3px; }
+#side .mine { display: flex; flex-wrap: wrap; }
+@media print { .page .wr { text-decoration: none; } }
