@@ -2,15 +2,14 @@
 (function () {
   const DE = window.DE, { $, el, toast, fail, ask, key } = DE.ui;
   let handle = null, busy = false;
+  const NAMES = { word: 'A document', sheet: 'A sheet', slide: 'Slides' };
   const KINDS = [
     { kind: 'word', name: 'Word documents', ext: ['.docx', '.docm', '.dotx'], mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
     { kind: 'sheet', name: 'Sheets', ext: ['.xlsx', '.xlsm', '.xltx'], mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
     { kind: 'slide', name: 'Slides', ext: ['.pptx', '.pptm', '.ppsx', '.potx'], mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' },
     { kind: 'sheet', name: 'Tables as text', ext: ['.csv', '.tsv'], mime: 'text/csv' },
   ];
-  const EXT = /\.(docx|docm|dotx|xlsx|xlsm|xltx|csv|tsv|txt|pptx|pptm|ppsx|potx)$/i;
-  const kindOf = (name) => { const e = (/\.\w+$/.exec(name.toLowerCase()) || [''])[0]; const k = KINDS.find((x) => x.ext.includes(e)); return k ? k.kind : e === '.txt' ? 'sheet' : null; };
-
+  const EXT = /\.(docx|docm|dotx|xlsx|xlsm|xltx|csv|tsv|txt|md|log|pptx|pptm|ppsx|potx|doc|xls|ppt)$/i;
   let back = false; // true right after unsaved work was brought back
   const dirty = () => !!DE.app && (back || DE.app.dirty());
   const okToLeave = async () => !dirty() || (await ask({ title: 'Leave without saving?', text: 'Your changes to this file have not been saved.', ok: 'Leave without saving', cancel: 'Go back' })) !== null;
@@ -19,21 +18,37 @@
     const next = DE.apps[kind], old = DE.app;
     DE.ui.closeFind(); DE.ui.closeMenu();
     if (old && old !== next) { DE.app = null; old.leave(); $(old.root).hidden = true; }
-    DE.app = next; document.body.className = 'on-' + kind; $('welcome').hidden = true; $('top').hidden = $('foot').hidden = $(next.root).hidden = false;
+    DE.app = next; if (!(history.state && history.state.open)) history.pushState({ open: true }, ''); document.body.className = 'on-' + kind; $('welcome').hidden = true; $('top').hidden = $('foot').hidden = $(next.root).hidden = false;
     for (const e of document.querySelectorAll('[data-for]')) e.hidden = !e.dataset.for.split(' ').includes(kind);
     $('pages').textContent = $('words').textContent = '';
   };
+  // ---- back to the start page ----
+  let leaving = false; // true when the question about unsaved work has been answered already
+  function closeAll() {
+    const a = DE.app; if (!a) return;
+    DE.ui.closeFind(); DE.ui.closeMenu(); DE.app = null; a.leave(); $(a.root).hidden = $('top').hidden = $('foot').hidden = true;
+    handle = null; back = false; $('name').value = $('state').textContent = ''; DE.ui.notice(''); tell(); Safe.clear();
+    document.body.className = 'start'; $('welcome').hidden = false; $('w-open').focus({ preventScroll: true });
+  }
+  async function goHome() { if (!DE.app || busy || !(await okToLeave())) return; if (history.state && history.state.open) { leaving = true; history.back(); } else closeAll(); }
+  // The Back button of the browser does the same.
+  addEventListener('popstate', async (e) => {
+    if (!DE.app || (e.state && e.state.open)) return;
+    if (leaving || !dirty()) { leaving = false; return closeAll(); }
+    history.pushState({ open: true }, ''); goHome();
+  });
+
+  // ---- messages on the start page ----
+  const tell = (m) => { const box = $('w-error'); box.textContent = ''; if (m) box.append(el('b', { textContent: m.head || 'This file could not be opened.' }), m.message || ''); };
+  const oops = (e) => { const m = e.head ? e : { message: e.message }; if (DE.app) toast((e.head ? e.head + ' ' : '') + (e.message || 'This file could not be opened.'), true); else tell(m); };
   async function work(f) {
     if (busy) return; if (!(await okToLeave())) return;
-    busy = true; document.body.style.cursor = 'wait'; $('w-error').textContent = '';
-    try { await f(); back = false; Safe.clear(); $('state').textContent = ''; } catch (e) { console.error(e); if (DE.app) toast(e.message || 'This file could not be opened.', true); else $('w-error').textContent = e.message || 'This file could not be opened.'; } finally { busy = false; document.body.style.cursor = ''; }
+    busy = true; document.body.style.cursor = 'wait'; tell();
+    try { await f(); back = false; Safe.clear(); $('state').textContent = ''; } catch (e) { if (!e.head) console.error(e); oops(e); } finally { busy = false; document.body.style.cursor = ''; sign(); }
   }
   const openFile = (file, h) => work(async () => {
-    let k = kindOf(file.name); const buffer = await file.arrayBuffer();
-    if (!k) { const e = (/\.(\w+)$/.exec(file.name) || [])[1]; if (/^(doc|xls|ppt)$/i.test(e || '')) await DE.openZip(buffer); throw new Error('This type of file cannot be opened here. The app opens .docx, .xlsx, .pptx and .csv files.'); }
-    // The name can be wrong, so the content decides.
-    if (!/\.(csv|tsv|txt)$/i.test(file.name)) { const z = await DE.openZip(buffer.slice(0)); k = z.has('word/document.xml') ? 'word' : z.has('xl/workbook.xml') ? 'sheet' : z.has('ppt/presentation.xml') ? 'slide' : k; }
-    await DE.apps[k].open(buffer, file.name); handle = h || null; $('name').value = file.name.replace(EXT, '');
+    const got = await DE.recognize(file); sign(got.kind, file.name, `${NAMES[got.kind]}. Opening it now.`); await new Promise((ok) => setTimeout(ok, 30));
+    await DE.apps[got.kind].open(got.buffer, got.name); handle = got.name === file.name ? await Promise.race([h, new Promise((ok) => setTimeout(ok, 800))]) || null : null; $('name').value = file.name.replace(EXT, '');
   });
   const blank = (kind) => work(async () => { await DE.apps[kind].blank(); handle = null; $('name').value = 'Untitled'; });
   async function pickFile() {
@@ -82,7 +97,7 @@
         const all = await store('readonly', (s) => s.getAll()), old = all.filter((c) => Date.now() - c.t > 6048e5); if (old.length) await store('readwrite', (s) => { old.forEach((c) => s.delete(c.id)); });
         const k = await key(false), c = k && all.find((x) => x.id === k.id); if (!c || DE.app) return;
         const box = el('div', { id: 'w-back' }, el('p', { textContent: `"${c.name.replace(/\.\w+$/, '')}" was not saved when this page closed (${new Date(c.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}).` }), el('button', { type: 'button', className: 'main', textContent: 'Bring it back', onclick: async () => { try { const b = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: c.iv }, k.key, c.data); await DE.apps[c.kind].open(b, c.kind === 'sheet' ? c.name.replace(/\.(csv|tsv|txt)$/i, '.xlsx') : c.name); handle = null; back = true; $('name').value = c.name.replace(EXT, ''); box.remove(); status(); } catch (e) { fail(new Error('The safety copy could not be read.')); } } }), el('button', { type: 'button', textContent: 'Delete it', onclick: () => { clear(); box.remove(); } }));
-        $('leaf').querySelector('.acts').before(box);
+        $('leaf').prepend(box);
       } catch (e) { /* no safety copies in this browser */ }
     }
     setInterval(keep, 5000); offer(); return { keep, clear };
@@ -92,7 +107,11 @@
   // ---- buttons and keys that every screen shares ----
   const newMenu = (b) => DE.ui.openMenu(b, ...[['word', 'Document'], ['sheet', 'Sheet'], ['slide', 'Slides']].map(([k, t]) => el('button', { type: 'button', className: 'wide', textContent: t, onclick: () => { DE.ui.closeMenu(); blank(k); } })));
   $('b-open').onclick = $('w-open').onclick = pickFile; $('b-new').onclick = () => newMenu($('b-new')); $('b-save').onclick = () => save(); $('b-print').onclick = () => DE.app && DE.app.print();
-  for (const k of ['word', 'sheet', 'slide']) $('w-' + k).onclick = () => blank(k);
+  // These are links, so opening one in a new tab works the way it does everywhere else.
+  const plain = (e) => !(e.ctrlKey || e.metaKey || e.shiftKey || e.button);
+  for (const k of ['word', 'sheet', 'slide']) $('w-' + k).onclick = (e) => { if (plain(e)) { e.preventDefault(); blank(k); } };
+  $('b-home').onclick = (e) => { if (plain(e)) { e.preventDefault(); goHome(); } };
+  $('leaf').onclick = (e) => { if (!e.target.closest('button, #w-back, #w-error') && !String(getSelection())) pickFile(); };
   $('z-in').onclick = () => DE.app.zoom(0.1); $('z-out').onclick = () => DE.app.zoom(-0.1); $('z-now').onclick = () => DE.app.zoom(0);
   $('b-save').title = 'Save' + key('S');
   $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') DE.app.focus(); });
@@ -102,22 +121,54 @@
     const a = DE.app, act = { s: () => save(), o: pickFile, p: a && (() => a.print()), f: a && (() => a.find()), k: a && a.link && (() => a.link()) }[e.key.toLowerCase()];
     if (act) { e.preventDefault(); act(); }
   });
-  // Dropping a file anywhere opens it.
-  const hasFile = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-  let overTimer;
-  addEventListener('dragover', (e) => { if (!hasFile(e)) return; e.preventDefault(); const pic = [...e.dataTransfer.items].some((i) => i.type.startsWith('image/')); document.body.classList.toggle('over', !pic); clearTimeout(overTimer); overTimer = setTimeout(() => document.body.classList.remove('over'), 160); });
-  addEventListener('drop', async (e) => {
-    document.body.classList.remove('over');
-    if (!hasFile(e) || e.defaultPrevented) return;
-    e.preventDefault();
-    const item = [...e.dataTransfer.items].find((i) => i.kind === 'file'), file = e.dataTransfer.files[0];
-    let h = null;
-    if (item && item.getAsFileSystemHandle) try { h = await item.getAsFileSystemHandle(); } catch (x) { h = null; }
-    if (file && file.type.startsWith('image/') && DE.app && DE.app.dropPicture) return DE.app.dropPicture(file, e);
-    if (file) openFile(file, h && h.kind === 'file' ? h : null);
-  }, false);
+  // ---- dropping a file ----
+  // A file can be let go anywhere in the window. While it is held over the window, one sheet of yellow covers everything and says what will happen.
+  // Pictures are the exception when a file is open: those go into the document, so the screen below handles them.
+  const PIC = Object.fromEntries(['word', 'sheet', 'slide'].map((k) => [k, $('w-' + k).querySelector('svg')]));
+  let shown = '', wait = 0;
+  function sign(kind, head, text) {
+    clearTimeout(wait); const now = head ? [kind, head, text].join('|') : ''; if (now === shown) return; shown = now; $('drop').hidden = !head; if (!head) return;
+    $('d-pic').replaceChildren(...(PIC[kind] ? [PIC[kind]] : kind ? [] : Object.values(PIC)).map((p) => p.cloneNode(true))); $('d-head').textContent = head; $('d-text').textContent = text;
+  }
+  const typeKind = (t) => (/wordprocessingml|msword/.test(t) ? 'word' : /spreadsheetml|ms-excel|csv/.test(t) ? 'sheet' : /presentationml|ms-powerpoint/.test(t) ? 'slide' : null);
+  const has = (e, t) => !!e.dataTransfer && [...e.dataTransfer.types].includes(t);
+  const files = (e) => [...e.dataTransfer.items].filter((i) => i.kind === 'file'), pics = (l) => l.length > 0 && l.every((i) => i.type.startsWith('image/'));
+  const forApp = (e) => DE.app && (!has(e, 'Files') || pics(files(e)));
+  const over = (e) => {
+    if (forApp(e)) { if (has(e, 'Files')) e.preventDefault(); return; }
+    e.preventDefault(); e.stopPropagation(); if (busy) return;
+    if (!has(e, 'Files')) return;
+    try { e.dataTransfer.dropEffect = 'copy'; } catch (x) { /* some sources do not allow it */ }
+    const l = files(e), k = l.length === 1 && typeKind(l[0].type), extra = DE.app ? 'It opens in place of the file you have open now.' : '';
+    if (pics(l)) sign('none', 'This looks like a picture', 'Start or open a document first, then drop the picture into it.');
+    else if (k) sign(k, { word: 'This is a document', sheet: 'This is a sheet', slide: 'These are slides' }[k], 'Let go anywhere to open it. ' + extra);
+    else sign(null, 'Let go anywhere', 'The page sees what kind of file it is and opens it. ' + extra);
+    // Browsers repeat this event for as long as the file is held over the window, some of them only about twice a second.
+    wait = setTimeout(sign, 1200);
+  };
+  addEventListener('dragenter', over, true); addEventListener('dragover', over, true);
+  addEventListener('dragleave', (e) => { if (!e.relatedTarget && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)) sign(); }, true);
+  addEventListener('drop', (e) => {
+    if (forApp(e)) return;
+    e.preventDefault(); e.stopPropagation(); sign(); if (busy) return;
+    const list = [...e.dataTransfer.files], item = files(e)[0];
+    if (!list.length) return oops({ head: 'That was a link or some text, not a file.', message: 'Download the file first, then drop it here.' });
+    const entry = item && item.webkitGetAsEntry && item.webkitGetAsEntry();
+    if (list.length === 1 && entry && entry.isDirectory) return oops({ head: 'That is a folder.', message: 'Open the folder and drop one of the files inside it.' });
+    const i = Math.max(0, list.findIndex((f) => /\.(docx|docm|dotx|xlsx|xlsm|xltx|csv|tsv|pptx|pptm|ppsx|potx)$/i.test(f.name))), it = files(e)[i];
+    // The handle lets Save write straight back to the same file. It is asked for on the side, so that a slow answer never holds up the opening.
+    const h = it && it.getAsFileSystemHandle ? it.getAsFileSystemHandle().then((x) => (x && x.kind === 'file' ? x : null), () => null) : null;
+    openFile(list[i], h).then(() => { if (list.length > 1 && DE.app) toast(`Opened "${list[i].name}". One file opens at a time, so drop the others in new tabs.`); });
+  }, true);
+  // A picture dropped on an open file, wherever the document itself did not take it.
+  addEventListener('drop', (e) => { if (!DE.app || !has(e, 'Files') || e.defaultPrevented) return; e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && DE.app.dropPicture) DE.app.dropPicture(f, e); });
+  // A file that was copied in a folder can also be pasted on the start page.
+  addEventListener('paste', (e) => { if (!DE.app && e.clipboardData && e.clipboardData.files[0]) { e.preventDefault(); openFile(e.clipboardData.files[0]); } });
   addEventListener('beforeunload', (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
   if (window.launchQueue) launchQueue.setConsumer(async (p) => { if (p.files && p.files[0]) openFile(await p.files[0].getFile(), p.files[0]); });
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
-  DE.openFile = openFile; DE.saveAs = save;
+  // index.html#new=word starts with an empty document, and the same goes for sheet and slide.
+  if (history.state) history.replaceState(null, '');
+  const want = /^#new=(word|sheet|slide)$/.exec(location.hash); if (want) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; } blank(want[1]); }
+  DE.home = goHome; DE.openFile = openFile; DE.saveAs = save;
 })();

@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Open, edit and save Word, Excel and PowerPoint files in your browser. No sign-in, no install, no ads. Files stay on your computer.">
-<title>Document editor</title>
+<title>Document Editor: open Word, Excel and PowerPoint files</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/style.css">
@@ -15,6 +15,7 @@
 <body class="start">
 <header id="top" hidden>
   <div class="row file">
+    <a id="b-home" href="index.html" title="Back to the start page"><img src="icon.svg" alt="" width="24" height="24">Home</a>
     <input id="name" aria-label="File name" spellcheck="false">
     <span id="word-menus" class="menus" data-for="word" role="toolbar" aria-label="More tools"></span>
     <span id="state" role="status"></span>
@@ -45,19 +46,19 @@
 
 <main>
   <section id="welcome">
+    <div class="brand"><img src="icon.svg" alt="" width="44" height="44"><b>Document Editor</b></div>
     <div class="leaf" id="leaf">
-      <h1>Drop a file on this page</h1>
-      <p>Documents, sheets and slides open right here. No sign-in, nothing to install, and the file never leaves this computer.</p>
+      <h1>Drop your file here</h1>
+      <p>Word, Excel or PowerPoint. No need to say which, the page can tell.</p>
       <div class="acts"><button id="w-open" class="main">Choose a file</button></div>
-      <p id="w-error" role="alert"></p>
-      <h2>Or start a new one</h2>
-      <div class="new">
-        <button id="w-word"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="p" d="M12 4h40v56H12z"/><path d="M19 14h18M19 24h26M19 31h26M19 38h26M19 45h17"/></svg>Document</button>
-        <button id="w-sheet"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="p" d="M5 9h54v46H5z"/><path d="M5 20.5h54M5 32h54M5 43.5h54M21 9v46M40 9v46"/><path class="f" d="M21 20.5h19V32H21z"/></svg>Sheet</button>
-        <button id="w-slide"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="p" d="M3 13h58v38H3z"/><path d="M10 22h22M10 31h16M10 38h12"/><circle class="f" cx="45" cy="33" r="9.5"/></svg>Slides</button>
-      </div>
-      <small>Works with .docx, .xlsx, .pptx and .csv files. Free and open source.<br>Word, Excel and PowerPoint are trademarks of Microsoft. This app is independent and not connected with Microsoft.</small>
+      <div id="w-error" role="alert"></div>
     </div>
+    <div class="new"><span>Or start a new one</span>
+      <a id="w-word" href="#new=word"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="p" d="M12 4h40v56H12z"/><path d="M19 14h18M19 24h26M19 31h26M19 38h26M19 45h17"/></svg>Document</a>
+      <a id="w-sheet" href="#new=sheet"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="p" d="M5 9h54v46H5z"/><path d="M5 20.5h54M5 32h54M5 43.5h54M21 9v46M40 9v46"/><path class="f" d="M21 20.5h19V32H21z"/></svg>Sheet</a>
+      <a id="w-slide" href="#new=slide"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="p" d="M3 13h58v38H3z"/><path d="M10 22h22M10 31h16M10 38h12"/><circle class="f" cx="45" cy="33" r="9.5"/></svg>Slides</a>
+    </div>
+    <small>No sign-in, nothing to install, and your file never leaves this computer. Free and open source.<br>Word, Excel and PowerPoint are trademarks of Microsoft. This app is independent and not connected with Microsoft.</small>
   </section>
   <div class="desk" id="desk" hidden>
     <div class="sheet" id="sheet"><div id="mount"></div><div class="layer" id="layer" aria-hidden="true"></div></div>
@@ -84,11 +85,12 @@
   <span class="quiet">Stays on this computer</span>
   <button id="z-out" aria-label="Zoom out">&minus;</button><button id="z-now" title="Back to 100%">100%</button><button id="z-in" aria-label="Zoom in">+</button>
 </footer>
+<div id="drop" aria-live="polite" hidden><div class="slip"><span id="d-pic"></span><b id="d-head"></b><span id="d-text"></span></div></div>
 <div id="toast" role="status"></div>
 <div id="fx-help" hidden></div>
 <dialog id="ask"></dialog>
 <div id="print-area" aria-hidden="true"></div>
-<input type="file" id="pick" accept=".docx,.docm,.dotx,.xlsx,.xlsm,.xltx,.csv,.tsv,.pptx,.pptm,.ppsx,.potx" hidden>
+<input type="file" id="pick" accept=".docx,.docm,.dotx,.xlsx,.xlsm,.xltx,.csv,.tsv,.txt,.md,.pptx,.pptm,.ppsx,.potx" hidden>
 <input type="file" id="pick-img" accept="image/*" hidden>
 
 <script src="lib/prosemirror.js"></script>
@@ -127,6 +129,7 @@
 <script src="js/slides/present.js"></script>
 <script src="js/slides/check.js"></script>
 <script src="js/slides/app.js"></script>
+<script src="js/shared/recognize.js"></script>
 <script src="js/shell.js"></script>
 </body>
 </html>

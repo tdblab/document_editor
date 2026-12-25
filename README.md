@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/banner.png" alt="Just open the file. The words Sign in to continue, Start your free trial and Download our app are crossed out, next to a document, a sheet and slides open in the app." width="100%"></p>
 
-<h1 align="center">Document editor</h1>
+<h1 align="center"><img src="icon.svg" width="88" alt="The Document Editor logo, a butterfly with paper wings and a pencil for a body"><br>Document Editor</h1>
 
 <p align="center"><b>Open, edit and save Word, Excel and PowerPoint files in your browser.</b><br>
 No sign-in. Nothing to install. No ads. Your file never leaves your computer.</p>
@@ -9,17 +9,15 @@ No sign-in. Nothing to install. No ads. Your file never leaves your computer.</p
 
 You sit down at a new computer. You have one file and one typo to fix. Then this happens.
 
-<p align="center"><img src="docs/open.gif" alt="Pop-ups asking you to sign in, pay and download pile up over a file. Then the same file is dropped on this page and simply opens." width="100%"></p>
+<p align="center"><img src="docs/open.gif" alt="Pop-ups asking you to sign in, pay and download pile up over a file. Then the same file is held over this page. The page turns yellow, says This is a document, and opens it." width="100%"></p>
 
-This app skips all of that. Drop the file on the page and start working.
+Document Editor skips all of that. **Drop the file anywhere on the page.** There is no Word, Excel or PowerPoint button to pick first. The page looks inside the file, sees what it is and opens it, even when the name is wrong. When it cannot open something, it tells you what the file is and what to do next.
+
+Done? Press **Home** and drop the next one.
 
 ## See the whole thing, with sound
 
-
-
-https://github.com/user-attachments/assets/25a275b3-51a4-4d9b-a5d6-16bc256d2dbf
-
-
+<p align="center"><a href="docs/demo.mp4"><img src="docs/video.jpg" alt="Watch the short video" width="80%"></a><br><a href="docs/demo-male-voice.mp4">The same video with a male voice</a></p>
 
 ## Documents, the way you need them
 
@@ -89,7 +87,7 @@ It covers everyday work, not every corner of the big office programs. Keep a bac
 <summary><b>See the full list</b></summary>
 
 **All files**
-- Opens .docx, .xlsx, .pptx and .csv files, and their close relatives such as .xlsm. The old .doc, .xls and .ppt types and password-protected files do not open yet.
+- Opens .docx, .xlsx, .pptx, .csv and plain text files, and their close relatives such as .xlsm. The old .doc, .xls and .ppt types and password-protected files do not open yet.
 - Layout can differ a little when a font is missing on the computer.
 - Pictures of the older EMF, WMF and TIFF types are shown as gray boxes. They stay in the file.
 
@@ -120,6 +118,6 @@ It is plain HTML, CSS and JavaScript, with no build step. Office files are reall
 
 </details>
 
-Free under the [MIT license](LICENSE). The libraries it uses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The voice in the video is [Kokoro](https://github.com/hexgrad/kokoro), an open-source voice.
+Free under the [MIT license](LICENSE). The libraries it uses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The voices in the videos are [Kokoro](https://github.com/hexgrad/kokoro), an open-source text-to-speech model.
 
 <sub>Word, Excel and PowerPoint are trademarks of Microsoft. This project is independent and is not connected with or endorsed by Microsoft. The numbers and pictures in the examples are made up.</sub>

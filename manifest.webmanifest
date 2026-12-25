@@ -1,5 +1,5 @@
 {
-  "name": "Document editor",
+  "name": "Document Editor",
   "short_name": "Documents",
   "description": "Open, edit and save Word, Excel and PowerPoint files in your browser.",
   "start_url": "./index.html",

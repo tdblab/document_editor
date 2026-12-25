@@ -23,31 +23,35 @@ button.main:hover:not(:disabled) { background: var(--accent); filter: brightness
 
 /* ---- first screen: the page itself is where you drop the file ---- */
 main { flex: 1; min-height: 0; display: flex; position: relative; }
-#welcome { flex: 1; display: flex; justify-content: center; overflow: auto; padding: 5vh 20px 0; }
-.leaf { background: #fff; color: #1c2b26; width: min(680px, 100%); min-height: 560px; flex: 1 0 auto; max-width: 680px; padding: clamp(32px, 9vw, 84px); display: flex; flex-direction: column; align-items: flex-start; box-shadow: 0 1px 0 #0002; transition: background .15s; }
-.leaf h1 { font-size: clamp(30px, 5.4vw, 46px); line-height: 1.08; letter-spacing: -.025em; font-weight: 700; margin: 0 0 18px; max-width: 11em; text-wrap: balance; }
-.leaf p { font-size: 17px; margin: 0; max-width: 32em; color: #3d4d46; }
-.leaf .acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 8px; }
-#w-back { background: var(--marker); color: #1c2b26; padding: 14px 16px; border-radius: 6px; margin: 22px 0 0; width: 100%; } #w-back p { font-size: 15px; color: inherit; margin: 0 0 10px; } #w-back button { border-color: #1c2b2655; margin-right: 6px; } #w-back button:not(.main):hover { background: #fff6; }
-.leaf h2 { font-size: 15px; margin: 18px 0 10px; font-weight: 600; }
-.leaf .new { display: flex; gap: 14px; flex-wrap: wrap; }
-.leaf .new button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 18px 11px; width: 118px; border-color: #c3ccc7; font-size: 15px; }
-.leaf .new button:hover { background: #e3eee8; border-color: #0c6b4b; }
-.leaf .new svg { width: 58px; height: 58px; fill: none; stroke: #7e9389; stroke-width: 2; }
-.leaf .new .p { fill: #fff; stroke: #1c2b26; } .leaf .new .f { fill: #ffe94a; stroke: #1c2b26; }
-.leaf .acts button { font-size: 16px; padding: 10px 20px; border-color: #b9c4be; }
-.leaf .acts button:not(.main):hover { background: #e3eee8; }
-.leaf .acts .main { background: #0c6b4b; color: #fff; border-color: transparent; }
-.leaf #w-error { color: #a3271b; font-size: 15px; min-height: 1.4em; }
-.leaf small { margin-top: auto; padding-top: 40px; color: #55655e; font-size: 13px; }
-body.over .leaf, body.over .sheet, body.over .deck { background: var(--marker); }
-body.over .grid-box { outline: 5px solid var(--marker); outline-offset: -5px; }
+#welcome { flex: 1; display: grid; grid-template-rows: auto minmax(250px, 1fr) auto auto; gap: 18px; overflow: auto; padding: 18px clamp(16px, 4vw, 48px) 14px; width: 100%; max-width: 1240px; margin: 0 auto; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 18px; } .brand img { display: block; }
+.leaf { background: #fff; color: #1c2b26; border: 3px dashed #7e9389; border-radius: 14px; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
+.leaf:hover { border-color: #0c6b4b; }
+.leaf h1 { font-size: clamp(32px, 6.4vw, 66px); line-height: 1.04; letter-spacing: -.03em; font-weight: 700; margin: 0 0 14px; }
+.leaf p { font-size: clamp(16px, 1.7vw, 19px); margin: 0; max-width: 34em; color: #3d4d46; text-wrap: balance; }
+.leaf .acts { margin: 24px 0 0; }
+.leaf .acts button { font-size: 17px; padding: 11px 24px; background: #0c6b4b; color: #fff; }
+#w-error:not(:empty) { background: var(--marker); color: #1c2b26; border-radius: 8px; padding: 12px 18px; margin-top: 22px; max-width: 40em; font-size: 16px; cursor: auto; }
+#w-error b { display: block; }
+#w-back { background: var(--marker); color: #1c2b26; padding: 14px 18px; border-radius: 8px; margin: 0 0 22px; cursor: auto; } #w-back p { font-size: 15px; color: inherit; margin: 0 0 10px; } #w-back button { border-color: #1c2b2655; margin: 0 3px; } #w-back button.main { background: #0c6b4b; color: #fff; } #w-back button:not(.main):hover { background: #fff6; }
+.new { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; } .new span { font-weight: 600; font-size: 15px; margin-right: 6px; }
+.new a { display: flex; align-items: center; gap: 10px; padding: 7px 18px 7px 10px; background: #fff; color: #1c2b26; border: 1px solid #b9c4be; border-radius: 8px; font-size: 16px; text-decoration: none; }
+.new a:hover { background: #e3eee8; border-color: #0c6b4b; }
+.new svg, #d-pic svg { width: 38px; height: 38px; fill: none; stroke: #7e9389; stroke-width: 2.4; }
+.new .p, #d-pic .p { fill: #fff; stroke: #1c2b26; } .new .f, #d-pic .f { fill: #ffe94a; stroke: #1c2b26; }
+#welcome small { color: var(--soft); font-size: 12.5px; }
+/* While a file is held over the window, this covers everything, so there is no wrong place to let go. */
+#drop { position: fixed; inset: 0; z-index: 60; background: var(--marker); color: #1c2b26; display: grid; place-items: center; pointer-events: none; padding: 20px; }
+#drop .slip { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+#d-pic { display: flex; gap: 16px; margin-bottom: 12px; } #d-pic svg { width: clamp(76px, 13vw, 128px); height: clamp(76px, 13vw, 128px); stroke-width: 1.6; }
+#d-head { font-size: clamp(26px, 5vw, 52px); line-height: 1.08; letter-spacing: -.025em; overflow-wrap: anywhere; } #d-text { font-size: clamp(16px, 2vw, 20px); }
 
 /* ---- bars ---- */
 #top, #foot { background: var(--bar); z-index: 5; }
 #top { border-bottom: 1px solid var(--line); }
 .row { display: flex; align-items: center; gap: 4px; padding: 6px 12px; flex-wrap: wrap; }
 .row.file { padding-bottom: 2px; }
+#b-home { display: flex; align-items: center; gap: 8px; padding: 4px 11px 4px 5px; border-radius: 6px; color: inherit; text-decoration: none; font-weight: 600; border: 1px solid var(--line); white-space: nowrap; } #b-home:hover { background: var(--on); } #b-home img { display: block; }
 #name { border: 1px solid transparent; background: none; font-weight: 600; font-size: 15px; padding: 4px 6px; border-radius: 5px; min-width: 120px; field-sizing: content; max-width: 46vw; }
 #name:hover { border-color: var(--line); }
 #state { color: var(--soft); font-size: 13px; padding-left: 6px; }
