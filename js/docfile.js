@@ -102,13 +102,7 @@
 
   class DocFile {
     static async open(buffer, name) {
-      const head = new Uint8Array(buffer.slice(0, 8));
-      if (head[0] === 0xd0 && head[1] === 0xcf)
-        throw new Error('This is either an old .doc file or a password-protected file. Neither can be opened yet. In Word or LibreOffice, save it as .docx without a password and try again.');
-      let zip;
-      try { zip = DE.Zip.read(buffer); } catch (e) {
-        throw new Error(e.message === 'encrypted' ? 'This file is password-protected and cannot be opened.' : 'This does not look like a Word .docx file.');
-      }
+      const zip = await DE.openZip(buffer);
       const d = new DocFile();
       d.zip = zip; d.name = name || 'Document.docx'; d.parts = new Map(); d.touched = new Set(); d.urls = [];
       const root = await zip.text('_rels/.rels');
@@ -117,14 +111,11 @@
       for (const r of parseXml(root).getElementsByTagNameNS(PR, 'Relationship'))
         if (/\/officeDocument$/.test(r.getAttribute('Type'))) {
           main = r.getAttribute('Target').replace(/^\//, '');
-          if (/purl\.oclc\.org/.test(r.getAttribute('Type'))) d.strict = true;
         }
       if (!main || !zip.has(main)) throw new Error('This does not look like a Word .docx file.');
       d.main = main;
       d.xml = parseXml(await zip.text(main));
       const rootNs = d.xml.documentElement.namespaceURI;
-      if (d.strict || /purl\.oclc\.org/.test(rootNs || ''))
-        throw new Error('This file uses the rare "Strict" Word format, which is not supported yet. In Word, save it as a normal .docx and try again.');
       if (rootNs !== W) throw new Error(/spreadsheet|presentation/.test(rootNs || '') ? 'This is not a Word file. Only .docx files can be opened for now.' : 'This does not look like a Word .docx file.');
       d.body = kid(d.xml.documentElement, 'body');
       if (!d.body) throw new Error('This file is damaged and could not be read.');
@@ -137,7 +128,11 @@
         d[key + 'Path'] = p;
         try { d[key] = p ? await d.part(p) : null; } catch (e) { d[key] = null; d[key + 'Path'] = null; }
       }
+      for (const k of ['commentsExtended', 'commentsIds']) { const p = d.relTarget(k); d[k + 'Path'] = p; try { d[k] = p ? await d.part(p) : null; } catch (e) { d[k] = null; } }
+      d.relMaps = new Map([[main, d.rels]]);
       await d.loadHeaders();
+      for (const k of ['footnotes', 'endnotes']) if (d[k + 'Path']) d.relMaps.set(d[k + 'Path'], await d.loadRels(d[k + 'Path']));
+      await d.loadDrawings();
       await d.loadMedia();
       d.readTheme(); d.readStyles(); d.readNumbering(); d.readSection();
       return d;
@@ -168,20 +163,24 @@
     relTarget(type) { for (const r of this.rels.values()) if (r.type === type && !r.external && this.zip.has(r.target)) return r.target; return null; }
 
     // Adds a link from the document to another part (or to a web address).
-    addRel(type, target, external) {
-      for (const [id, r] of this.rels) if (r.type === type && r.target === target && !!r.external === !!external) return id;
+    // "here" is the header, footer or note being edited; otherwise the main text.
+    addRel(type, target, external, path, fullType) {
+      path = path || this.here || this.main;
+      if (!this.relMaps.has(path)) this.relMaps.set(path, new Map());
+      const rels = this.relMaps.get(path);
+      for (const [id, r] of rels) if (r.type === type && r.target === target && !!r.external === !!external) return id;
       let n = 1;
-      while (this.rels.has('rId' + n)) n++;
-      const id = 'rId' + n, file = this.relPath(this.main);
+      while (rels.has('rId' + n)) n++;
+      const id = 'rId' + n, file = this.relPath(path);
       let x = this.parts.get(file);
       if (!x) { x = parseXml(`<Relationships xmlns="${PR}"/>`); this.parts.set(file, x); }
       const el = x.createElementNS(PR, 'Relationship');
       el.setAttribute('Id', id);
-      el.setAttribute('Type', `${R}/${type}`);
+      el.setAttribute('Type', fullType || `${R}/${type}`);
       el.setAttribute('Target', external ? target : target.startsWith(this.dir) ? target.slice(this.dir.length) : '/' + target);
       if (external) el.setAttribute('TargetMode', 'External');
       x.documentElement.append(el);
-      this.rels.set(id, { type, target, external: !!external });
+      rels.set(id, { type, target, external: !!external });
       this.touched.add(file);
       return id;
     }
@@ -193,30 +192,39 @@
       if (kind === 'Default') x.documentElement.prepend(el); else x.documentElement.append(el);
       this.touched.add('[Content_Types].xml');
     }
-    addPart(key, file, xml) {
+    addPart(key, file, xml, o = {}) {
       const path = this.dir + file;
       this[key] = parseXml(xml); this[key + 'Path'] = path;
       this.parts.set(path, this[key]); this.touched.add(path);
       this.zip.set(path, xml);
-      this.addRel(key, path);
-      this.addType('Override', '/' + path, `application/vnd.openxmlformats-officedocument.wordprocessingml.${key}+xml`);
+      this.addRel(o.rel || key, path, false, this.main, o.fullType);
+      this.addType('Override', '/' + path, `application/vnd.openxmlformats-officedocument.wordprocessingml.${o.rel || key}+xml`);
+      return path;
     }
 
     // ---- pictures ----
     async loadMedia() {
       this.media = new Map();
-      const groups = [[this.main, this.rels], ...[...this.hf.values()].map((h) => [h.path, h.rels])];
-      for (const [path, rels] of groups) for (const [id, r] of rels) {
+      this.byTarget = new Map(); // picture file -> address the browser can show
+      for (const [path, rels] of this.relMaps) for (const [id, r] of rels) {
         if (r.type !== 'image' || r.external) continue;
+        if (this.byTarget.has(r.target)) { this.media.set(path + '|' + id, this.byTarget.get(r.target)); continue; }
         const ext = r.target.split('.').pop().toLowerCase();
         const mime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', webp: 'image/webp', svg: 'image/svg+xml' }[ext];
         let bytes = null;
         if (mime) try { bytes = await this.zip.bytes(r.target); } catch (e) { /* shown as a placeholder */ }
-        if (bytes) this.media.set(path + '|' + id, this.url(new Blob([bytes], { type: mime })));
+        if (bytes) { const u = this.url(new Blob([bytes], { type: mime })); this.byTarget.set(r.target, u); this.media.set(path + '|' + id, u); }
+      }
+    }
+    // Charts and diagrams live in their own parts. They are read once so that they can be drawn.
+    async loadDrawings() {
+      const todo = [...this.relMaps.values()].flatMap((m) => [...m.values()]);
+      for (const r of todo) if (/^(chart|diagramData|diagramDrawing)$/.test(r.type) && !r.external && !this.parts.has(r.target)) {
+        try { if (await this.part(r.target)) this.relMaps.set(r.target, await this.loadRels(r.target)); } catch (e) { /* shown as a placeholder */ }
       }
     }
     url(blob) { const u = URL.createObjectURL(blob); this.urls.push(u); return u; }
-    mediaUrl(id, path) { return this.media.get((path || this.main) + '|' + id) || null; }
+    mediaUrl(id, path) { return this.media.get((path || this.here || this.main) + '|' + id) || null; }
     addImage(bytes, ext, mime) {
       let n = 1;
       while (this.zip.has(`${this.dir}media/image${n}.${ext}`)) n++;
@@ -224,7 +232,7 @@
       this.zip.set(path, bytes);
       this.addType('Default', ext, mime);
       const id = this.addRel('image', path);
-      this.media.set(this.main + '|' + id, this.url(new Blob([bytes], { type: mime })));
+      this.media.set((this.here || this.main) + '|' + id, this.url(new Blob([bytes], { type: mime })));
       return id;
     }
     close() { this.urls.forEach((u) => URL.revokeObjectURL(u)); }
@@ -234,7 +242,7 @@
       for (const [id, r] of this.rels) if ((r.type === 'header' || r.type === 'footer') && !r.external) {
         try {
           const xml = await this.part(r.target);
-          if (xml) this.hf.set(id, { path: r.target, xml, rels: await this.loadRels(r.target) });
+          if (xml) { const rels = await this.loadRels(r.target); this.relMaps.set(r.target, rels); this.hf.set(id, { path: r.target, xml, rels }); }
         } catch (e) { /* a damaged header is kept in the file but not shown */ }
       }
     }
@@ -481,26 +489,40 @@
     }
 
     // ---- page size, margins, headers and footers ----
-    readSection() {
-      const s = kid(this.body, 'sectPr');
-      this.sectPr = s;
-      const g = kid(s, 'pgSz'), m = kid(s, 'pgMar');
-      const v = (e, n, d) => num(at(e, n)) ?? d;
-      this.page = {
+    // Each section of a document can have its own page setup.
+    readSect(s) {
+      const g = kid(s, 'pgSz'), m = kid(s, 'pgMar'), c = kid(s, 'cols'), n = kid(s, 'pgNumType');
+      const v = (e, k, d) => num(at(e, k)) ?? d;
+      const p = {
         w: v(g, 'w', 11906), h: v(g, 'h', 16838), top: Math.abs(v(m, 'top', 1440)), bottom: Math.abs(v(m, 'bottom', 1440)),
-        left: v(m, 'left', 1440), right: v(m, 'right', 1440), header: v(m, 'header', 708), footer: v(m, 'footer', 708),
-        titlePg: isOn(kid(s, 'titlePg')), refs: {}, start: num(at(kid(s, 'pgNumType'), 'start')) ?? 1,
+        left: v(m, 'left', 1440) + v(m, 'gutter', 0), right: v(m, 'right', 1440), header: v(m, 'header', 708), footer: v(m, 'footer', 708),
+        titlePg: isOn(kid(s, 'titlePg')), refs: {}, start: num(at(n, 'start')), fmt: at(n, 'fmt') || 'decimal', type: at(kid(s, 'type'), 'val') || 'nextPage',
+        cols: Math.max(1, num(at(c, 'num')) || kids(c, 'col').length || 1),
       };
-      if (this.page.w - this.page.left - this.page.right < 1440) Object.assign(this.page, { left: 720, right: 720 });
-      // A section without its own header uses the one from the section before it.
-      const all = [...this.body.getElementsByTagNameNS(W, 'sectPr')];
-      for (const x of all) for (const k of ['header', 'footer']) for (const e of kids(x, k + 'Reference'))
-        this.page.refs[k + '-' + (at(e, 'type') || 'default')] = e.getAttributeNS(R, 'id');
+      if (p.w - p.left - p.right < 1440) Object.assign(p, { left: 720, right: 720 });
+      for (const k of ['header', 'footer']) for (const e of kids(s, k + 'Reference')) p.refs[k + '-' + (at(e, 'type') || 'default')] = e.getAttributeNS(R, 'id');
+      return p;
+    }
+    // All sections of the document as it is now, including page setup changes made here.
+    sectionList(doc) {
+      const els = [];
+      const walk = (n) => n.forEach((c) => { if (c.type.name === 'paragraph') { const e = c.attrs.ppr && kid(DE.Store.get(c.attrs.ppr), 'sectPr'); if (e) els.push(e); } else if (c.type.name === 'wrapper') walk(c); });
+      walk(doc); els.push(doc.attrs.sect ? DE.Store.get(doc.attrs.sect) : this.sectPr);
+      let refs = {};
+      return els.map((e) => {
+        const p = this.readSect(e);
+        // A section without its own header uses the one from the section before it.
+        refs = { ...refs, ...p.refs }; p.refs = refs; p.el = e;
+        return p;
+      });
+    }
+    readSection() {
+      this.sectPr = kid(this.body, 'sectPr');
+      this.page = this.readSect(this.sectPr);
       const set = this.settings && this.settings.documentElement;
-      this.page.evenOdd = isOn(kid(set, 'evenAndOddHeaders'));
+      this.evenOdd = isOn(kid(set, 'evenAndOddHeaders'));
       this.tabStop = num(at(kid(set, 'defaultTabStop'), 'val')) || 720;
-      this.sections = all.length;
-      this.columns = Math.max(1, ...all.map((x) => num(at(kid(x, 'cols'), 'num')) || 1));
+      this.noteFmt = { f: at(kid(kid(set, 'footnotePr'), 'numFmt'), 'val') || at(kid(kid(this.sectPr, 'footnotePr'), 'numFmt'), 'val') || 'decimal', e: at(kid(kid(set, 'endnotePr'), 'numFmt'), 'val') || at(kid(kid(this.sectPr, 'endnotePr'), 'numFmt'), 'val') || 'lowerRoman' };
     }
 
     // ---- comments and notes, shown in the side panel ----

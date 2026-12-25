@@ -21,8 +21,9 @@
   const okText = (s) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
 
   class Writer {
-    constructor(d, doc) {
-      this.d = d; this.doc = doc; this.x = d.xml.cloneNode(true); this.usedOid = new Set(); this.held = new Set(); this.sects = new Map();
+    // "part" is a header, footer, note or text box; without it the main text is written.
+    constructor(d, doc, part) {
+      this.d = d; this.doc = doc; this.part = part; this.orig = part ? part.orig : d.orig; this.x = part ? part.xml : d.xml.cloneNode(true); this.usedOid = new Set(); this.held = new Set(); this.sects = new Map();
       this.first = new Map(); this.last = new Map();
       doc.descendants((n, pos) => {
         if (n.isInline) for (const m of n.marks) if (m.type.name === 'cmt' || m.type.name === 'bm') {
@@ -31,6 +32,11 @@
           this.last.set(k, pos);
         }
       });
+    }
+    // A number no other note, change or bookmark in the text uses.
+    freshId() {
+      if (!this.top) { this.top = 1000; for (const e of this.x.getElementsByTagNameNS(W, '*')) { const v = +at(e, 'id'); if (v > this.top && v < 2e9) this.top = v; } for (const o of this.orig) for (const e of o.el.getElementsByTagNameNS(W, '*')) { const v = +at(e, 'id'); if (v > this.top && v < 2e9) this.top = v; } }
+      return ++this.top;
     }
     mk(n, a, ...c) { return mk(this.x, n, a, ...c); }
     copy(id) { const e = Store.get(id); return e ? this.x.importNode(e, true) : null; }
@@ -44,7 +50,7 @@
       });
     }
     block(n, pos) {
-      const o = n.attrs.oid != null && this.d.orig[n.attrs.oid];
+      const o = n.attrs.oid != null && this.orig[n.attrs.oid];
       if (o && !this.usedOid.has(n.attrs.oid) && (o.node === n || o.node.eq(n))) {
         this.usedOid.add(n.attrs.oid);
         const c = this.x.importNode(o.el, true);
@@ -99,6 +105,13 @@
           put(el, p, PPR);
         }
       }
+      const pe = kid(el, 'rPr'), old = pe && (kid(pe, 'del') || kid(pe, 'ins') || kid(pe, 'moveFrom') || kid(pe, 'moveTo')), sig = (k, w, t) => [k, w, t].join('|');
+      if ((old ? sig(/ins|To/.test(old.localName) ? 'ins' : 'del', at(old, 'author') || '', at(old, 'date') || '') : '') !== (a.pm ? sig(a.pm.k, a.pm.who, a.pm.when) : '')) {
+        const r = pe || this.mk('rPr');
+        ['ins', 'del', 'moveFrom', 'moveTo'].forEach((k) => drop(r, k));
+        if (a.pm) put(r, this.mk(a.pm.k, { id: this.freshId(), author: a.pm.who || 'Unknown', date: a.pm.when || null }), RPR);
+        if (r.firstElementChild) put(el, r, PPR); else r.remove();
+      }
       if (!same('indL') || !same('indR') || !same('indF')) {
         const i = kid(el, 'ind') || this.mk('ind');
         const set = (names, v) => { names.forEach((x) => i.removeAttributeNS(W, x)); if (v != null) i.setAttributeNS(W, 'w:' + names[0], Math.round(v)); };
@@ -152,7 +165,8 @@
         const ranges = n.marks.filter((m) => m.type.name === 'cmt' || m.type.name === 'bm');
         for (const m of ranges) if (this.first.get(m.type.name + m.attrs.id) === pos) { run = null; here().append(this.edge(m, true)); }
 
-        if (n.type.name === 'atom' && n.attrs.lvl === 'p') { run = null; here().append(...this.copies(n.attrs.xml)); }
+        const gone = stack.some((s) => s.mark.type.name === 'track' && /del|From/.test(s.mark.attrs.kind)), marked = stack.some((s) => s.mark.type.name === 'track');
+        if (n.type.name === 'atom' && n.attrs.lvl === 'p') { run = null; here().append(...this.settle(this.copies(n.attrs.xml), marked, gone)); }
         else {
           const fmt = n.marks.filter((m) => !WRAP.includes(m.type.name) && m.type.name !== 'cmt' && m.type.name !== 'bm');
           if (!run || !PM.model.Mark.sameSet(fmt, runKey)) {
@@ -161,7 +175,7 @@
             if (pr) run.append(pr);
             here().append(run);
           }
-          this.leaf(n, run, stack.some((s) => s.mark.type.name === 'track' && /del|From/.test(s.mark.attrs.kind)));
+          this.leaf(n, run, gone);
         }
         for (const m of ranges) if (this.last.get(m.type.name + m.attrs.id) === pos) { run = null; here().append(this.edge(m, false)); }
       });
@@ -181,7 +195,7 @@
         return { el, into: el };
       }
       if (m.type.name === 'track') {
-        const make = (id, name) => { const src = Store.get(id), e = this.mk(name || (/ins|To/.test(src.localName) ? 'ins' : 'del')); if (src) for (const t of src.attributes) if (t.namespaceURI === W) e.setAttributeNS(W, 'w:' + t.localName, t.value); return e; };
+        const make = (id, name) => { const src = Store.get(id), e = this.mk(name || (/ins|To/.test(src.localName) ? 'ins' : 'del')); if (src) for (const t of src.attributes) if (t.namespaceURI === W) e.setAttributeNS(W, 'w:' + t.localName, t.value === 'new' && t.localName === 'id' ? this.freshId() : t.value); return e; };
         const el = make(a.xml, /ins|To/.test(a.kind) ? 'ins' : 'del');
         if (!a.outer) return { el, into: el };
         const o = make(a.outer); o.append(el);
@@ -212,10 +226,18 @@
         case 'hard_break': run.append(this.mk('br')); break;
         case 'page_break': run.append(this.mk('br', { type: 'page' })); break;
         case 'image': run.append(this.image(n.attrs)); break;
-        case 'atom': run.append(...this.copies(n.attrs.xml)); break;
+        case 'atom': run.append(...this.settle(this.copies(n.attrs.xml), false, deleted)); break;
       }
     }
 
+    // Inside a tracked change, automatic text has to be written the long way, and deleted words have their own tag.
+    settle(list, marked, gone) {
+      if (marked) list = list.flatMap((e) => (e.localName !== 'fldSimple' ? [e] : [this.mk('r', null, this.mk('fldChar', { fldCharType: 'begin' })), this.mk('r', null, Object.assign(this.mk('instrText'), { textContent: at(e, 'instr') || '' })), this.mk('r', null, this.mk('fldChar', { fldCharType: 'separate' })), ...kids(e, 'r'), this.mk('r', null, this.mk('fldChar', { fldCharType: 'end' }))]));
+      const to = gone ? { t: 'delText', instrText: 'delInstrText' } : { delText: 't', delInstrText: 'instrText' };
+      if (!gone && !list.some((e) => /^del/.test(e.localName) || e.getElementsByTagNameNS(W, 'delText').length || e.getElementsByTagNameNS(W, 'delInstrText').length)) return list;
+      const swap = (e) => { if (e.namespaceURI === W && to[e.localName]) { const d = this.mk(to[e.localName]); d.textContent = e.textContent; d.setAttribute('xml:space', 'preserve'); if (e.parentNode) e.replaceWith(d); return d; } if (!['drawing', 'pict', 'object', 'AlternateContent'].includes(e.localName)) [...e.children].forEach(swap); return e; };
+      return list.map(swap);
+    }
     image(a) {
       const el = this.copy(a.xml);
       if (!el) return this.mk('t');
@@ -289,7 +311,7 @@
       const all = (n) => [...body.getElementsByTagNameNS(W, n)].filter((e) => !inDrawing(e));
       const odd = {};
       for (const [s, e, ref] of [['commentRangeStart', 'commentRangeEnd', 'commentReference'], ['bookmarkStart', 'bookmarkEnd']]) {
-        const n = {}, get = (k, f) => { for (const x of this.d.body.getElementsByTagNameNS(W, k)) f(at(x, 'id')); };
+        const n = {}, get = (k, f) => { for (const x of (this.part ? this.part.base : this.d.body).getElementsByTagNameNS(W, k)) f(at(x, 'id')); };
         get(s, (i) => { (n[i] = n[i] || [0, 0, 0])[0]++; }); get(e, (i) => { (n[i] = n[i] || [0, 0, 0])[1]++; });
         if (ref) get(ref, (i) => { (n[i] = n[i] || [0, 0, 0])[2]++; });
         odd[s] = new Set(Object.keys(n).filter((i) => n[i][0] !== n[i][1] || n[i][0] > 1 || n[i][2] > 1));
@@ -302,6 +324,8 @@
         for (const [id, x] of st) if (!en.has(id)) x.remove();
         for (const [id, x] of en) if (!st.has(id)) x.remove();
         for (const [id, x] of st) if (en.has(id) && x.compareDocumentPosition(en.get(id)) & Node.DOCUMENT_POSITION_PRECEDING) { x.remove(); en.get(id).remove(); }
+        // A comment whose flag was deleted loses its colored stretch of text too.
+        if (ref) { const have = new Set(all(ref).map(idOf)), first = new Set([...(this.part ? this.part.base : this.d.body).getElementsByTagNameNS(W, ref)].map(idOf)), made = this.d.made && this.d.made.comment; for (const x of [...all(s), ...all(e)]) if (!have.has(idOf(x)) && (first.has(idOf(x)) || (made && made.has(idOf(x))))) x.remove(); }
         if (ref) { const seen = new Set(); for (const x of all(ref).filter(fine)) if (seen.has(idOf(x))) x.remove(); else seen.add(idOf(x)); }
       }
       const names = new Set();
@@ -340,34 +364,58 @@
       }
     }
     origDup(id) {
-      if (!this.dups) { const s = new Set(); this.dups = new Set(); for (const p of this.d.xml.getElementsByTagNameNS(NS.WP, 'docPr')) { const i = p.getAttribute('id'); if (s.has(i)) this.dups.add(i); s.add(i); } }
+      if (!this.dups) { const s = new Set(); this.dups = new Set(); for (const p of (this.part ? this.part.base : this.d.xml).getElementsByTagNameNS(NS.WP, 'docPr')) { const i = p.getAttribute('id'); if (s.has(i)) this.dups.add(i); s.add(i); } }
       return this.dups.has(id);
     }
 
+    // Writes edited blocks back into a header, footer, note or text box.
+    fill() {
+      const { base } = this.part, hold = base.cloneNode(false);
+      this.blocks(this.doc, hold, 0); this.repair(hold);
+      return [...hold.childNodes];
+    }
     build() {
       const body = kid(this.x.documentElement, 'body'), sect = kid(body, 'sectPr');
       while (body.firstChild) body.firstChild.remove();
       this.blocks(this.doc, body, 0);
-      if (sect) body.append(sect);
+      const own = this.doc.attrs && this.doc.attrs.sect && this.copy(this.doc.attrs.sect);
+      if (own || sect) body.append(own || sect);
       this.repair(body);
       return this.x;
     }
   }
   const kidOrNull = (id) => Store.get(id);
 
+  DE.Writer = Writer;
   DE.save = async (d, doc) => {
     const zip = d.zip.copy();
     const edited = doc !== d.first && !doc.eq(d.first);
-    if (!edited) return zip.write();
-    const x = new Writer(d, doc).build();
-    zip.set(d.main, DE.toXml(x));
+    if (!edited && !d.partRev) return zip.write();
+    let x = d.xml;
+    if (edited) { x = new Writer(d, doc).build(); zip.set(d.main, DE.toXml(x)); }
     for (const p of d.touched) if (d.parts.has(p)) zip.set(p, DE.toXml(d.parts.get(p)));
-    cleanPictures(d, zip, x);
+    dropNotes(d, zip, x);
+    if (edited) await cleanPictures(d, zip, x);
     return zip.write();
   };
 
+  // A comment or note that was deleted from the text should not stay hidden inside the file.
+  function dropNotes(d, zip, x) {
+    const ids = (doc, n) => new Set([...doc.getElementsByTagNameNS(W, n)].map((e) => at(e, 'id')));
+    for (const kind of ['comment', 'footnote', 'endnote']) {
+      const part = d[kind + 's']; if (!part) continue;
+      const now = ids(x, kind + 'Reference'), before = ids(d.xml, kind + 'Reference'), made = (d.made && d.made[kind]) || new Set();
+      const gone = kids(part.documentElement, kind).map((e) => at(e, 'id')).filter((i) => !now.has(i) && (before.has(i) || made.has(i)));
+      if (!gone.length) continue;
+      const out = part.cloneNode(true), paras = new Set();
+      for (const e of kids(out.documentElement, kind)) if (gone.includes(at(e, 'id'))) { kids(e, 'p').forEach((p) => { const i = p.getAttributeNS(DE.W14, 'paraId'); if (i) paras.add(i); }); e.remove(); }
+      zip.set(d[kind + 'sPath'], DE.toXml(out));
+      if (kind === 'comment') for (const k of ['commentsExtended', 'commentsIds']) if (d[k] && paras.size) { const c = d[k].cloneNode(true); for (const e of [...c.documentElement.children]) if ([...e.attributes].some((a) => a.localName === 'paraId' && paras.has(a.value))) e.remove(); zip.set(d[k + 'Path'], DE.toXml(c)); }
+    }
+  }
+
   // A picture that was deleted from the page should not stay hidden inside the file.
-  function cleanPictures(d, zip, x) {
+  async function cleanPictures(d, zip, x) {
     const used = new Set(), before = new Set();
     const scan = (doc, set) => { const w = document.createTreeWalker ? doc.createTreeWalker(doc, 1) : null; for (let e = w.nextNode(); e; e = w.nextNode()) for (const a of e.attributes) if (a.namespaceURI === R) set.add(a.value); };
     scan(x, used); scan(d.xml, before);
@@ -388,7 +436,8 @@
       const base = t.split('/').pop();
       let still = [...out.getElementsByTagNameNS(NS.PR, 'Relationship')].some((r) => r.getAttribute('Target').endsWith(base));
       for (const h of d.hf.values()) for (const r of h.rels.values()) if (r.target === t) still = true;
-      for (const [k, v] of zip.entries) if (/\.rels$/.test(k) && k !== file && !/header|footer/.test(k) && v.raw && /footnotes|endnotes|comments|glossary|numbering|theme/.test(k)) still = true;
+      for (const [k, v] of zip.entries) if (/\.rels$/.test(k) && k !== file && v.raw !== undefined && !d.parts.has(k) && ((await zip.text(k)) || '').includes(base)) still = true;
+      for (const m of d.relMaps.entries()) if (m[0] !== d.main) for (const r of m[1].values()) if (r.target === t) still = true;
       if (!still) zip.remove(t);
     }
   }

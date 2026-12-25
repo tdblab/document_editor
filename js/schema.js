@@ -155,6 +155,7 @@
   }
 
   // ---- turning nodes into HTML ----
+  const isOn = (v) => !['0', 'false', 'off'].includes(v);
   const span = (cls, text) => { const s = document.createElement('span'); if (cls) s.className = cls; if (text != null) s.textContent = text; return s; };
   const W = DE.NS.W;
 
@@ -192,13 +193,14 @@
 
   const paraAttrs = {
     style: '', ppr: '', align: null, indL: null, indR: null, indF: null, before: null, after: null, line: null, numId: null, ilvl: null, pbb: null,
+    pm: null, // a tracked paragraph mark: who added or deleted it
     pre: null, post: null, bm: null, oid: null,
   };
   DE.paraDirect = ['align', 'indL', 'indR', 'indF', 'before', 'after', 'line', 'numId', 'ilvl', 'pbb'];
   const def = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { default: v }]));
 
   const nodes = {
-    doc: { content: 'block+' },
+    doc: { content: 'block+', attrs: { sect: { default: null } } },
     paragraph: {
       group: 'block', content: 'inline*', attrs: def(paraAttrs),
       toDOM(n) {
@@ -212,7 +214,7 @@
         // An empty paragraph takes its height from the formatting stored for its end mark.
         const end = src && !n.content.size ? DE.runCss((({ font, east, size }) => ({ font, east, size }))(d.runProps(kid(src, 'rPr')))) : '';
         const o = d.resolve(a.style).p.outline;
-        const attrs = { class: 'ps ' + pageCls(a.style), style: DE.paraCss(own, e.r.font) + extra + end };
+        const attrs = { class: 'ps ' + pageCls(a.style) + (a.pm ? ' pm-' + a.pm.k : ''), style: DE.paraCss(own, e.r.font) + extra + end };
         const tabs = DE.tabsFor(a);
         if (tabs) attrs['data-tabs'] = tabs;
         if (o != null && o < 6) { attrs.role = 'heading'; attrs['aria-level'] = o + 1; }
@@ -242,11 +244,14 @@
     page_break: { group: 'inline', inline: true, atom: true, selectable: true, toDOM: () => ['span', { class: 'pbreak', title: 'Page break' }], leafText: () => '\n' },
     image: {
       group: 'inline', inline: true, atom: true, draggable: true,
-      attrs: def({ xml: '', src: null, w: 100, h: 100, float: null, alt: '', label: '', mini: false }),
+      attrs: def({ xml: '', src: null, w: 100, h: 100, float: null, alt: '', label: '', mini: false, drawn: false, spot: null, part: '' }),
       toDOM(n) {
         const a = n.attrs, s = document.createElement('span');
-        s.className = 'img' + (a.float ? ' f-' + a.float : '');
-        if (a.src && /^blob:/.test(a.src)) {
+        const side = a.float, over = a.spot;
+        s.className = 'img' + (side ? ' f-' + side : '') + (over ? ' abs' + (JSON.parse(a.spot).under ? ' under' : '') : '');
+        if (over) s.dataset.spot = a.spot;
+        const pic = a.drawn && DE.Drawing.piece(a.xml, a.w, a.h, a.part);
+        if (pic) { if (a.alt) { pic.setAttribute('role', 'img'); pic.setAttribute('aria-label', a.alt); } s.append(pic); } else if (a.src && /^blob:/.test(a.src)) {
           const i = document.createElement('img');
           i.src = a.src; i.alt = a.alt; i.draggable = false; i.style.cssText = `width:${a.w}px;aspect-ratio:${a.w}/${a.h}`;
           s.append(i);
@@ -257,7 +262,7 @@
     },
     // A citation, field, equation, note number, shape and so on. Shown, movable, kept as it is.
     atom: {
-      group: 'inline', inline: true, atom: true, attrs: def({ xml: '', lvl: 'p', kind: '', text: '' }), leafText: (n) => n.attrs.text,
+      group: 'inline', inline: true, atom: true, attrs: def({ xml: '', lvl: 'p', kind: '', text: '' }), leafText: (n) => (n.attrs.kind === 'note' || n.attrs.kind === 'comment' ? '' : n.attrs.text),
       toDOM(n) {
         const { kind, text, xml } = n.attrs, s = span('at at-' + kind);
         const els = DE.Store.all(xml);
@@ -267,7 +272,7 @@
           const code = els.map((e) => at(e, 'instr') || [...e.getElementsByTagNameNS(W, 'instrText')].map((t) => t.textContent).join('')).join('');
           const f = /^\s*(PAGE|NUMPAGES|SECTIONPAGES)\b/i.exec(code);
           if (f) s.dataset.f = f[1].toUpperCase() === 'PAGE' ? 'page' : 'pages'; s.title = kind === 'field' ? 'Automatic text (citation, number or date). Kept as it is.' : 'Form field. Kept as it is.'; }
-        else if (kind === 'note') { s.textContent = text; s.dataset.note = text; }
+        else if (kind === 'note') { const e = els[0], i = document.createElement('i'); i.textContent = text; s.append(i); if (e) { s.dataset.note = e.localName[0] + at(e, 'id'); if (at(e, 'customMarkFollows') && isOn(at(e, 'customMarkFollows'))) s.dataset.own = '1'; } }
         else if (kind === 'comment') { s.dataset.comment = text; s.title = 'Comment'; }
         else if (kind === 'object') { s.textContent = text || 'Drawing'; s.title = 'Kept in the file, but cannot be edited here'; }
         else s.textContent = text;

@@ -99,6 +99,18 @@
       if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
       return new TextDecoder().decode(b);
     }
+    // The rare "Strict" variant of the file format uses other names for the same things. Those are translated to the usual ones.
+    async relax() {
+      const root = await this.text('_rels/.rels');
+      if (!root || !/purl\.oclc\.org\/ooxml/.test(root)) return;
+      const names = { extendedProperties: 'extended-properties', customProperties: 'custom-properties' };
+      for (const name of [...this.entries.keys()]) if (/\.(xml|rels)$/i.test(name)) {
+        const t = await this.text(name);
+        this.set(name, t.replace(/^\uFEFF/, '').replace(/<\?xml[^>]*\?>/, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
+          .replace(/http:\/\/purl\.oclc\.org\/ooxml\/(\w+)\/(\w+)/g, (_, x, y) => `http://schemas.openxmlformats.org/${x}/2006/${names[y] || y}`).replace(/ (\w+:)?conformance="strict"/, ''));
+      }
+      this.strict = true;
+    }
     set(name, data) {
       const key = this.find(name) || name;
       if (typeof data === 'string') data = new TextEncoder().encode(data);

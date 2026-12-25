@@ -79,6 +79,16 @@
   };
   DE.setPara = setPara;
   DE.setStyle = (id) => setPara(() => ({ style: id === DE.cur.defP ? '' : id }));
+  // While changes are recorded, the delete keys step over words that are already crossed out.
+  const rubOut = (dir) => (state, dispatch) => {
+    const { $cursor } = state.selection; if (!DE.cur.track || !$cursor || $cursor.parent.type.name !== 'paragraph') return false;
+    const p = $cursor.parent, s = $cursor.start(), gone = (n) => n.marks.some((m) => m.type.name === 'track' && !/ins|To/.test(m.attrs.kind)); let at_ = $cursor.parentOffset;
+    for (;;) { const c = dir < 0 ? p.childBefore(at_) : p.childAfter(at_); if (!c.node || !gone(c.node)) break; at_ = dir < 0 ? c.offset : c.offset + c.node.nodeSize; }
+    const c = dir < 0 ? p.childBefore(at_) : p.childAfter(at_); if (!c.node) { if (at_ === $cursor.parentOffset) return false; if (dispatch) dispatch(state.tr.setSelection(TextSelection.create(state.doc, s + at_))); return true; }
+    let n = 1; if (c.node.isText) { const t = dir < 0 ? c.node.text.slice(0, at_ - c.offset) : c.node.text.slice(at_ - c.offset), g = [...new Intl.Segmenter().segment(t)]; n = g[dir < 0 ? g.length - 1 : 0].segment.length; }
+    if (dispatch) { const from = s + (dir < 0 ? at_ - n : at_), base = state.apply(state.tr.setSelection(TextSelection.create(state.doc, s + at_))); dispatch(DE.trackEdit(base, base.tr.delete(from, from + n)).setMeta('notrack', true)); }
+    return true;
+  };
   const isBullet = (l) => l && l.lvl.fmt === 'bullet';
   DE.toggleList = (kind) => (state, dispatch, view) => {
     const list = paras(state).filter((x) => x.node.content.size || paras(state).length === 1);
@@ -273,7 +283,7 @@
   // ---- live helpers ----
   const labelKey = new PluginKey('labels');
   const labelSet = (doc) => {
-    const L = new DE.Labels(DE.cur), out = [];
+    const L = new DE.Labels(DE.cur), out = [], notes = new Map(), no = { f: 0, e: 0 };
     doc.descendants((n, pos) => {
       if (n.type.name === 'table') {
         // A row that starts beside a cell merged from above has no real first cell.
@@ -282,6 +292,8 @@
         n.forEach((row, _, r) => { if (r && row.childCount && m.map[r * m.width] === m.map[(r - 1) * m.width]) out.push(Decoration.node(at_ + 1, at_ + 1 + row.firstChild.nodeSize, { class: 'mid' })); at_ += row.nodeSize; });
       }
       if (n.type.name !== 'paragraph') return !n.isInline;
+      // Notes are numbered in the order they appear.
+      n.forEach((c, o) => { if (c.type.name === 'atom' && c.attrs.kind === 'note') { const e = Store.get(c.attrs.xml), k = e ? e.localName[0] : 'f', id = k + (e ? DE.at(e, 'id') : ''), own = e && DE.at(e, 'customMarkFollows'); if (!notes.has(id)) notes.set(id, own ? 0 : ++no[k]); out.push(Decoration.node(pos + 1 + o, pos + 1 + o + c.nodeSize, { 'data-n': own ? '' : DE.formatNumber(notes.get(id), DE.cur.noteFmt[k]) })); } });
       const l = L.next(n.attrs);
       if (l && l.text !== '') {
         const e = DE.paraEff(n.attrs), f = e.p.indF || 0, r = l.lvl.r;
@@ -444,9 +456,9 @@
   DE.createState = (doc) => EditorState.create({
     doc,
     plugins: [
-      findPlugin(), labels(), DE.pagesPlugin(), ownText(),
+      findPlugin(), labels(), DE.pagesPlugin(), ...DE.sectionPlugins(), ownText(),
       PM.keymap.keymap({
-        Enter: enter, Backspace: backspace, Tab: tabKey, 'Shift-Tab': shiftTab, 'Shift-Enter': insert('hard_break'), 'Mod-Enter': insert('page_break'),
+        Enter: enter, Backspace: C.chainCommands(rubOut(-1), backspace), Delete: rubOut(1), Tab: tabKey, 'Shift-Tab': shiftTab, 'Shift-Enter': insert('hard_break'), 'Mod-Enter': insert('page_break'),
         'Mod-b': DE.toggle('bold'), 'Mod-i': DE.toggle('italic'), 'Mod-u': DE.toggle('ul'), 'Mod-z': H.undo, 'Mod-y': H.redo, 'Shift-Mod-z': H.redo,
         'Mod-l': setPara(() => ({ align: 'left' })), 'Mod-e': setPara(() => ({ align: 'center' })), 'Mod-r': setPara(() => ({ align: 'right' })), 'Mod-j': setPara(() => ({ align: 'justify' })),
       }),
@@ -467,7 +479,7 @@
       },
       clipboardSerializer: DE.clipboard,
       transformPastedHTML: cleanPaste,
-      dispatchTransaction(tr) { const old = view.state; view.updateState(old.apply(tr)); hooks.change(view, tr, old); },
+      dispatchTransaction(tr) { const old = view.state; if (DE.cur.track && !hooks.part) tr = DE.trackEdit(old, tr); view.updateState(old.apply(tr)); hooks.change(view, tr, old); },
       handlePaste(v, e) { return files(v, e.clipboardData, e.clipboardData && e.clipboardData.types.includes('text/html')); },
       handleDrop(v, e) {
         const f = e.dataTransfer && [...e.dataTransfer.files].filter((x) => x.type.startsWith('image/'));
@@ -479,11 +491,12 @@
       },
       handleClick(v, pos, e) {
         const a = e.target.closest && e.target.closest('a[href]');
-        if (a && (e.ctrlKey || e.metaKey)) { const u = DE.safeUrl(a.getAttribute('href')); if (u) window.open(u, '_blank', 'noopener,noreferrer'); return true; }
+        if (a && (e.ctrlKey || e.metaKey)) { const u = DE.safeUrl(a.getAttribute('href')); if (u) window.open(u, '_blank', 'noopener,noreferrer'); else if (hooks.go) hooks.go((a.getAttribute('href') || '').slice(1)); return true; }
         const c = e.target.closest && e.target.closest('[data-comment],[data-note]');
         if (c) hooks.note(c.dataset.comment != null ? 'c' + c.dataset.comment : 'n' + c.dataset.note);
         return false;
       },
+      handleDoubleClickOn(v, pos, node, nodePos) { return !!hooks.open && (node.type.name === 'image' || (node.type.name === 'atom' && node.attrs.kind === 'math')) && hooks.open(node, nodePos); },
       handleDOMEvents: { click(v, e) { if (e.target.closest && e.target.closest('a')) e.preventDefault(); return false; } },
     });
     function files(v, data, html) {

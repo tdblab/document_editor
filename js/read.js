@@ -65,6 +65,8 @@
       const st = at(kid(pPr, 'pStyle'), 'val');
       if (st && this.d.styleMap.has(st) && st !== this.d.defP) attrs.style = st;
       if (pPr) attrs.ppr = Store.put(pPr.cloneNode(true), !!kid(pPr, 'sectPr'));
+      const end = kid(pPr, 'rPr'), pe = kid(end, 'del') || kid(end, 'ins') || kid(end, 'moveFrom') || kid(end, 'moveTo');
+      if (pe) attrs.pm = { k: /ins|To/.test(pe.localName) ? 'ins' : 'del', who: at(pe, 'author') || '', when: at(pe, 'date') || '' };
       this.bm = [];
       const content = this.inline(p, []);
       if (this.bm.length) attrs.bm = Store.put(this.bm);
@@ -220,22 +222,26 @@
           const u = (uri && uri.getAttribute('uri')) || '', t = plain(dr).trim();
           img.label = /chart/.test(u) ? 'Chart' : /diagram/.test(u) ? 'Diagram' : isPic ? 'Picture' : t || 'Shape';
         }
+        if (isPic) { const p = uri.firstElementChild; if (p && img.src && DE.Drawing.fancy(p)) img.drawn = true; } else if (img.w) img.drawn = !!DE.Drawing.piece(wrap, img.w, img.h, this.path);
         if (box.localName === 'anchor') {
-          if (img.label === 'Shape') img.mini = true;
+          if (img.label === 'Shape' && !img.drawn) img.mini = true;
           const has = (n) => [...box.children].some((c) => c.localName === n);
           const h = [...box.children].find((c) => c.localName === 'positionH');
           const right = h && (/right|outside/.test(h.textContent) || num(h.textContent) / EMU > 260);
           img.float = has('wrapTopAndBottom') ? 'block' : has('wrapSquare') || has('wrapTight') || has('wrapThrough') ? (right ? 'right' : 'left') : null;
         }
       } else {
-        const im = el.getElementsByTagNameNS(V, 'imagedata')[0], sh = im ? im.parentNode : el.getElementsByTagNameNS(V, '*')[0];
+        const im = el.getElementsByTagNameNS(V, 'imagedata')[0], sh = im ? im.parentNode : DE.Drawing.vmlOf(el) || el.getElementsByTagNameNS(V, '*')[0];
         const st = (sh && sh.getAttribute && sh.getAttribute('style')) || '';
         const dim = (k) => { const m = new RegExp(`(?:^|;)\\s*${k}:([\\d.]+)(pt|in|px)?`).exec(st); return m ? Math.round(m[1] * ({ pt: 4 / 3, in: 96 }[m[2]] || 1)) : null; };
         img.w = dim('width') || 120; img.h = dim('height') || 40;
         if (im) img.src = this.d.mediaUrl(im.getAttributeNS(R, 'id'), this.path);
         if (!img.src) img.label = im ? 'Picture' : plain(el).trim() || 'Shape';
-        if (img.label === 'Shape' && /position:\s*absolute/.test(st)) img.mini = true;
+        if (!im || el.getElementsByTagNameNS(V, 'group').length) { const v = DE.Drawing.vmlOf(el); if (v && v.localName === 'line') { img.w = img.h = 1; } img.drawn = !!v && !!DE.Drawing.piece(wrap, img.w, img.h, this.path); }
+        if (img.label === 'Shape' && !img.drawn && /position:\s*absolute/.test(st)) img.mini = true;
       }
+      if (this.path !== this.d.main) img.part = this.path;
+      if (img.drawn || img.src) { const s = DE.Drawing.spotOf(el); if (s) img.spot = JSON.stringify(s); }
       if (img.label && img.label.length > 160) img.label = img.label.slice(0, 160) + '…';
       add(this.s.nodes.image.create(img));
     }

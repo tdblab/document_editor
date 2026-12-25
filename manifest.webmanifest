@@ -1,12 +1,36 @@
 {
   "name": "Document editor",
   "short_name": "Documents",
-  "description": "Open, edit and save Word documents in your browser.",
+  "description": "Open, edit and save Word, Excel and PowerPoint files in your browser.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#d5dcd8",
   "theme_color": "#0c6b4b",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }],
-  "file_handlers": [{ "action": "./index.html", "accept": { "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] } }]
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./index.html",
+      "accept": {
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+          ".docx"
+        ],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
+          ".xlsx"
+        ],
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation": [
+          ".pptx"
+        ],
+        "text/csv": [
+          ".csv"
+        ]
+      }
+    }
+  ]
 }

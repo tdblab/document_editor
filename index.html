@@ -6,7 +6,7 @@
 <!-- This rule stops the page from sending anything anywhere: no uploads, no tracking, no outside code. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Open, edit and save Word documents in your browser. No sign-in, no install, no ads. Files stay on your computer.">
+<meta name="description" content="Open, edit and save Word, Excel and PowerPoint files in your browser. No sign-in, no install, no ads. Files stay on your computer.">
 <title>Document editor</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,6 +16,7 @@
 <header id="top" hidden>
   <div class="row file">
     <input id="name" aria-label="File name" spellcheck="false">
+    <span id="word-menus" class="menus" data-for="word" role="toolbar" aria-label="More tools"></span>
     <span id="state" role="status"></span>
     <span class="push"></span>
     <button id="b-new">New</button>
@@ -23,7 +24,9 @@
     <button id="b-print">Print or PDF</button>
     <button id="b-save" class="main">Save</button>
   </div>
-  <div class="row tools" id="tools" role="toolbar" aria-label="Formatting"></div>
+  <div class="row tools" id="tools" data-for="word" role="toolbar" aria-label="Formatting"></div>
+  <div class="row tools" id="tools-sheet" data-for="sheet" role="toolbar" aria-label="Sheet" hidden></div>
+  <div class="row tools" id="tools-slide" data-for="slide" role="toolbar" aria-label="Slides" hidden></div>
   <div class="row tools" id="table-tools" role="toolbar" aria-label="Table" hidden></div>
   <form class="row find" id="find" hidden>
     <input id="f-text" placeholder="Find" aria-label="Find" autocomplete="off">
@@ -43,43 +46,87 @@
 <main>
   <section id="welcome">
     <div class="leaf" id="leaf">
-      <h1>Drop a Word file on this page</h1>
-      <p>It opens right here. No sign-in, nothing to install, and the file never leaves this computer.</p>
-      <div class="acts">
-        <button id="w-open" class="main">Choose a file</button>
-        <button id="w-new">Start a blank page</button>
-      </div>
+      <h1>Drop a file on this page</h1>
+      <p>Documents, sheets and slides open right here. No sign-in, nothing to install, and the file never leaves this computer.</p>
+      <div class="acts"><button id="w-open" class="main">Choose a file</button></div>
       <p id="w-error" role="alert"></p>
-      <small>Works with .docx files. Free and open source.<br>Word is a trademark of Microsoft. This app is independent and not connected with Microsoft.</small>
+      <h2>Or start a new one</h2>
+      <div class="new">
+        <button id="w-word"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="p" d="M12 4h40v56H12z"/><path d="M19 14h18M19 24h26M19 31h26M19 38h26M19 45h17"/></svg>Document</button>
+        <button id="w-sheet"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="p" d="M5 9h54v46H5z"/><path d="M5 20.5h54M5 32h54M5 43.5h54M21 9v46M40 9v46"/><path class="f" d="M21 20.5h19V32H21z"/></svg>Sheet</button>
+        <button id="w-slide"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="p" d="M3 13h58v38H3z"/><path d="M10 22h22M10 31h16M10 38h12"/><circle class="f" cx="45" cy="33" r="9.5"/></svg>Slides</button>
+      </div>
+      <small>Works with .docx, .xlsx, .pptx and .csv files. Free and open source.<br>Word, Excel and PowerPoint are trademarks of Microsoft. This app is independent and not connected with Microsoft.</small>
     </div>
   </section>
   <div class="desk" id="desk" hidden>
     <div class="sheet" id="sheet"><div id="mount"></div><div class="layer" id="layer" aria-hidden="true"></div></div>
   </div>
+  <div class="book" id="book" hidden>
+    <div class="fbar"><input id="cell-name" aria-label="Cell or name" spellcheck="false" autocomplete="off"><button type="button" id="dv" hidden title="Values this cell accepts">Choose</button><span class="eq" aria-hidden="true">=</span><textarea id="fx" rows="1" aria-label="Contents of the cell" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+    <div class="grid-box" id="grid"></div>
+    <div class="tabs" id="sheet-tabs" role="tablist" aria-label="Sheets"></div>
+  </div>
+  <div class="deck" id="deck" hidden>
+    <div class="thumbs" id="thumbs" role="listbox" aria-label="Slides" tabindex="0"></div>
+    <div class="stage-side">
+      <div class="stage" id="stage"></div>
+      <div class="note-box"><textarea id="s-notes" aria-label="Speaker notes" placeholder="Speaker notes, only you see these"></textarea></div>
+    </div>
+  </div>
   <aside id="side" hidden aria-label="Comments and notes"></aside>
 </main>
 
 <footer id="foot" hidden>
-  <span id="pages"></span><span id="words"></span>
+  <span id="pages"></span><span id="words"></span><span id="sums" data-for="sheet"></span>
   <button id="b-side" aria-expanded="false" hidden></button>
   <span class="push"></span>
   <span class="quiet">Stays on this computer</span>
   <button id="z-out" aria-label="Zoom out">&minus;</button><button id="z-now" title="Back to 100%">100%</button><button id="z-in" aria-label="Zoom in">+</button>
 </footer>
 <div id="toast" role="status"></div>
+<div id="fx-help" hidden></div>
 <dialog id="ask"></dialog>
-<input type="file" id="pick" accept=".docx,.docm,.dotx" hidden>
+<div id="print-area" aria-hidden="true"></div>
+<input type="file" id="pick" accept=".docx,.docm,.dotx,.xlsx,.xlsm,.xltx,.csv,.tsv,.pptx,.pptm,.ppsx,.potx" hidden>
 <input type="file" id="pick-img" accept="image/*" hidden>
 
 <script src="lib/prosemirror.js"></script>
 <script src="js/zip.js"></script>
+<script src="js/shared/ui.js"></script>
 <script src="js/docfile.js"></script>
+<script src="js/shared/package.js"></script>
+<script src="js/shared/charts.js"></script>
 <script src="js/math.js"></script>
 <script src="js/schema.js"></script>
+<script src="js/word/drawing.js"></script>
+<script src="js/word/parts.js"></script>
+<script src="js/word/review.js"></script>
+<script src="js/word/equation.js"></script>
+<script src="js/word/extras.js"></script>
 <script src="js/read.js"></script>
 <script src="js/write.js"></script>
 <script src="js/pages.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/sheets/numfmt.js"></script>
+<script src="js/sheets/calc.js"></script>
+<script src="js/sheets/functions.js"></script>
+<script src="js/sheets/styles.js"></script>
+<script src="js/sheets/book.js"></script>
+<script src="js/sheets/ops.js"></script>
+<script src="js/sheets/condfmt.js"></script>
+<script src="js/sheets/grid.js"></script>
+<script src="js/sheets/objects.js"></script>
+<script src="js/sheets/insight.js"></script>
+<script src="js/sheets/app.js"></script>
+<script src="js/slides/geom.js"></script>
+<script src="js/slides/deck.js"></script>
+<script src="js/slides/draw.js"></script>
+<script src="js/slides/textedit.js"></script>
+<script src="js/slides/present.js"></script>
+<script src="js/slides/check.js"></script>
+<script src="js/slides/app.js"></script>
+<script src="js/shell.js"></script>
 </body>
 </html>

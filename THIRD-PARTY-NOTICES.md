@@ -1,6 +1,8 @@
 # Third-party notices
 
-The file `lib/prosemirror.js` bundles the libraries below. All of them use the MIT license, which allows free use, changes and sharing as long as these notices are kept. Everything else in this project was written for it. No fonts, icons, templates or code from Microsoft or any other office program are included.
+The file `lib/prosemirror.js` bundles the libraries below. All of them use the MIT license, which allows free use, changes and sharing as long as these notices are kept. Everything else in this project was written for it, including the formula engine, the statistics, the charts, the shape outlines and the slide designs. No fonts, icons, templates or code from Microsoft or any other office program are included.
+
+The default chart colors follow the color-blind friendly set published by Masataka Okabe and Kei Ito.
 
 ## orderedmap 2.1.1, w3c-keyname 2.2.8
 
