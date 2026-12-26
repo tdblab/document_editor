@@ -17,7 +17,11 @@ Done? Press **Home** and drop the next one.
 
 ## See the whole thing, with sound
 
-<p align="center"><a href="docs/demo.webm"><img src="docs/video.jpg" alt="Watch the short video" width="80%"></a><br><a href="docs/demo-male-voice.webm">The same video with a male voice</a></p>
+
+
+https://github.com/user-attachments/assets/bdee92f2-f40d-4f8a-a5b6-6eeb527aad7c
+
+
 
 ## Documents, the way you need them
 
