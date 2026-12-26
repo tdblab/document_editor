@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/banner.png" alt="Just open the file. The words Sign in to continue, Start your free trial and Download our app are crossed out, next to a document, a sheet and slides open in the app." width="100%"></p>
 
-<h1 align="center"><img src="icon.svg" width="88" alt="The Document Editor logo, a butterfly with paper wings and a pencil for a body"><br>Document Editor</h1>
+<h1 align="center"><img src="icon.svg" width="88" alt="The Document Editor logo, a butterfly with paper wings"><br>Document Editor</h1>
 
 <p align="center"><b>Open, edit and save Word, Excel and PowerPoint files in your browser.</b><br>
 No sign-in. Nothing to install. No ads. Your file never leaves your computer.</p>
@@ -17,11 +17,7 @@ Done? Press **Home** and drop the next one.
 
 ## See the whole thing, with sound
 
-
-
-https://github.com/user-attachments/assets/5d429b34-554a-4f0f-8e2f-e995474bd1e9
-
-
+<p align="center"><a href="docs/demo.webm"><img src="docs/video.jpg" alt="Watch the short video" width="80%"></a><br><a href="docs/demo-male-voice.webm">The same video with a male voice</a></p>
 
 ## Documents, the way you need them
 
@@ -125,10 +121,10 @@ It covers everyday work, not every corner of the big office programs. Keep a bac
 <details>
 <summary><b>How it works inside</b></summary>
 
-It is plain HTML, CSS and JavaScript, with no build step. Office files are really ZIP archives full of text files. `js/shared` opens the archive and draws charts. The document code sits in `js` and `js/word`, the sheet code in `js/sheets` and the slide code in `js/slides`. The formula engine, statistics, charts and shapes were all written for this project. Typing and selecting text are handled by [ProseMirror](https://prosemirror.net), an open-source editing library. The writing check combines [Harper](https://github.com/Automattic/harper), an open-source grammar engine that includes a small language model, with extra rules and lab vocabulary written for this project. It runs in a background thread, so typing stays smooth.
+It is plain HTML, CSS and JavaScript, with no build step. Office files are really ZIP archives full of text files. `js/shared` opens the archive and draws charts. The document code sits in `js` and `js/word`, the sheet code in `js/sheets` and the slide code in `js/slides`. The formula engine, statistics, charts and shapes were all written for this project. Typing and selecting text are handled by [ProseMirror](https://prosemirror.net), an open-source editing library. The writing check combines [Harper](https://github.com/Automattic/harper), an open-source grammar engine, with extra rules and lab vocabulary written for this project. The copy used here was changed so that everything in it is free for any use, including commercial use; [tools/harper](tools/harper) shows what was changed and how to build it again. It runs in a background thread, so typing stays smooth.
 
 </details>
 
-Free under the [MIT license](LICENSE). The libraries it uses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The voices in the videos are [Kokoro](https://github.com/hexgrad/kokoro), an open-source text-to-speech model.
+Free under the [MIT license](LICENSE). You can use it, change it, share it and sell it, at home, at school or at work. The libraries it uses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The voices in the videos are [Kokoro](https://github.com/hexgrad/kokoro), an open-source text-to-speech model.
 
 <sub>Word, Excel and PowerPoint are trademarks of Microsoft. This project is independent and is not connected with or endorsed by Microsoft. The numbers and pictures in the examples are made up.</sub>

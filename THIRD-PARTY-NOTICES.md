@@ -104,19 +104,108 @@ THE SOFTWARE.
 
 Made by Elijah Potter, Automattic and contributors. Source: https://github.com/Automattic/harper. Licensed under the Apache License 2.0, printed in full below.
 
-What was changed: the official package `harper.js` 3.2.0 was repackaged so that it works without a build step. `lib/harper.js` holds its connecting code as one plain, shortened script. `lib/harper-data.js` holds its unchanged program file `harper_wasm_slim_bg.wasm`, compressed. The rules, the word lists of lab terms and the screen in `js/word/writing.js` were written for this app and are not part of Harper.
+This app uses a changed copy of Harper, built from its source code in December 2026. The changes are: a new model for telling nouns, verbs and other word types apart, a simpler way of finding noun phrases that needs no trained model, and no thesaurus. The changed files, the training programs and the steps to build it again are in the folder `tools/harper`. The rules, the word list of lab terms and the screen in `js/word/writing.js` were written for this app and are not part of Harper.
 
-Where Harper's language data comes from, as far as its project states it: its word list started from SCOWL, by Kevin Atkinson, with British, Canadian and Australian words added from MIT-licensed dictionaries. Its thesaurus comes from Moby Thesaurus II, which is in the public domain. Its small model for recognizing parts of speech learned from the research collections UD English GUM (CC BY-NC-SA 4.0), UD English EWT (CC BY-SA 4.0) and UD English LinES (CC BY-NC-SA 4.0). None of those texts are included here.
+Where the language data comes from:
 
-Harper is built with these Rust libraries, listed by license. The source of each one is at `https://crates.io/crates/` followed by its name.
+- The word type model learned only from MASC, the Manually Annotated Sub-Corpus of the American National Corpus, which its makers release for any use by anyone, commercial use included. Credit: Nancy Ide, Collin Baker, Christiane Fellbaum, Rebecca Passonneau, and the American National Corpus project, https://anc.org. The texts themselves are not included here.
+- The word list is Harper's own. Its project states that it started from SCOWL, by Kevin Atkinson (notice at the end of this file), and that British, Canadian and Australian words were added from dictionaries under the MIT license.
+- The models that come with the official Harper learned partly from text collections that do not allow commercial use. They were removed and are not part of this app.
 
-- MIT: data-encoding 2.11.1, levenshtein_automata 0.2.1, lru 0.18.5, phf_shared 0.14.0, pulldown-cmark 0.13.4, pulldown-cmark-escape 0.11.0, ruzstd 0.9.1, serde-wasm-bindgen 0.6.5, sharded-slab 0.1.7, tracing-core 0.1.36, tracing-subscriber 0.3.23, twox-hash 2.1.5, zip 8.6.0
-- MIT OR Apache-2.0: ammonia 4.2.4, burn-core 0.19.1, burn-ndarray 0.19.1, burn-nn 0.19.1, burn-tensor 0.19.1, chrono 0.4.45, console_error_panic_hook 0.1.7, crc32fast 1.5.2, crossbeam-epoch 0.9.21, cubecl-common 0.8.1, dlmalloc 0.2.14, fid-rs 0.2.0, hashbrown 0.16.1, hashbrown 0.17.1, html5ever 0.40.1, idna 1.1.0, indexmap 2.14.2, itoa 1.0.18, js-sys 0.3.106, lazy_static 1.5.1, louds-rs 0.7.0, ndarray 0.16.1, once_cell 1.21.4, parking_lot_core 0.9.12, percent-encoding 2.3.2, rand 0.9.5, rand_chacha 0.9.0, rayon 1.12.0, rayon-core 1.13.0, regex 1.13.1, regex-automata 0.4.18, regex-syntax 0.8.11, serde 1.0.229, serde_core 1.0.229, serde_json 1.0.154, smallvec 1.16.3, string_cache 0.11.0, tendril 0.5.1, tracing-wasm 0.2.1, trie-rs 0.4.2, unicode-script 0.5.8, unicode-width 0.2.2, url 2.5.8, uuid 1.28.0
-- MPL-2.0: cssparser 0.38.0, dtoa-short 0.3.5
-- Unicode-3.0: icu_collections 2.3.0, icu_normalizer 2.3.0
-- Unlicense OR MIT: aho-corasick 1.1.5, fst 0.4.7, memchr 2.8.3
-- Zlib: zlib-rs 0.6.8
-- Zlib OR Apache-2.0 OR MIT: bytemuck 1.25.2
+Harper is built from the Rust libraries below. None of them were changed. The link after each name leads to its source code.
+
+### Libraries used under the Apache License 2.0
+
+- [ahash 0.8.12](https://crates.io/crates/ahash/0.8.12): Copyright (c) 2018 Tom Kaitchuck
+- [allocator-api2 0.2.21](https://crates.io/crates/allocator-api2/0.2.21)
+- [ammonia 4.2.4](https://crates.io/crates/ammonia/4.2.4): Copyright (c) 2015-2022 The ammonia Developers
+- [anstream 1.0.0](https://crates.io/crates/anstream/1.0.0): Copyright (c) Individual contributors
+- [anstyle 1.0.14](https://crates.io/crates/anstyle/1.0.14): Copyright (c) Individual contributors
+- [anstyle-parse 1.0.0](https://crates.io/crates/anstyle-parse/1.0.0): Copyright (c) Individual contributors
+- [anstyle-query 1.1.5](https://crates.io/crates/anstyle-query/1.1.5): Copyright (c) Individual contributors
+- [bitflags 2.13.2](https://crates.io/crates/bitflags/2.13.2): Copyright (c) 2014 The Rust Project Developers
+- [bumpalo 3.20.3](https://crates.io/crates/bumpalo/3.20.3): Copyright (c) 2019 Nick Fitzgerald
+- [cfg-if 1.0.5](https://crates.io/crates/cfg-if/1.0.5): Copyright (c) 2014 Alex Crichton
+- [chrono 0.4.45](https://crates.io/crates/chrono/0.4.45): Copyright (c) 2014, Kang Seonghoon.
+- [clap 4.6.7](https://crates.io/crates/clap/4.6.7): Copyright (c) Individual contributors
+- [clap_builder 4.6.7](https://crates.io/crates/clap_builder/4.6.7): Copyright (c) Individual contributors
+- [clap_lex 1.1.1](https://crates.io/crates/clap_lex/1.1.1): Copyright (c) Individual contributors
+- [colorchoice 1.0.5](https://crates.io/crates/colorchoice/1.0.5): Copyright (c) Individual contributors
+- [console_error_panic_hook 0.1.7](https://crates.io/crates/console_error_panic_hook/0.1.7): Copyright (c) 2018 Nick Fitzgerald
+- [crc32fast 1.5.2](https://crates.io/crates/crc32fast/1.5.2): Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors
+- [crossbeam-deque 0.8.8](https://crates.io/crates/crossbeam-deque/0.8.8): Copyright (c) 2019 The Crossbeam Project Developers
+- [crossbeam-epoch 0.9.21](https://crates.io/crates/crossbeam-epoch/0.9.21): Copyright (c) 2019 The Crossbeam Project Developers
+- [crossbeam-utils 0.8.23](https://crates.io/crates/crossbeam-utils/0.8.23): Copyright (c) 2019 The Crossbeam Project Developers
+- [dtoa 1.0.11](https://crates.io/crates/dtoa/1.0.11)
+- [either 1.19.0](https://crates.io/crates/either/1.19.0): Copyright (c) 2015
+- [equivalent 1.0.3](https://crates.io/crates/equivalent/1.0.3): Copyright (c) 2016--2023
+- [fid-rs 0.2.0](https://crates.io/crates/fid-rs/0.2.0): Copyright (c) 2019 Sho Nakatani
+- [flate2 1.1.10](https://crates.io/crates/flate2/1.1.10): Copyright (c) 2014-2026 Alex Crichton
+- [form_urlencoded 1.2.2](https://crates.io/crates/form_urlencoded/1.2.2): Copyright (c) 2013-2016 The rust-url developers
+- [futures-core 0.3.34](https://crates.io/crates/futures-core/0.3.34): Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors
+- [futures-task 0.3.34](https://crates.io/crates/futures-task/0.3.34): Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors
+- [futures-util 0.3.34](https://crates.io/crates/futures-util/0.3.34): Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors
+- [getopts 0.2.24](https://crates.io/crates/getopts/0.2.24): Copyright (c) 2014 The Rust Project Developers
+- [getrandom 0.3.4](https://crates.io/crates/getrandom/0.3.4): Copyright (c) 2018-2025 The rust-random Project Developers; Copyright (c) 2014 The Rust Project Developers
+- [hashbrown 0.16.1](https://crates.io/crates/hashbrown/0.16.1): Copyright (c) 2016 Amanieu d'Antras
+- [hashbrown 0.17.1](https://crates.io/crates/hashbrown/0.17.1): Copyright (c) 2016 Amanieu d'Antras
+- [html5ever 0.40.1](https://crates.io/crates/html5ever/0.40.1): Copyright (c) 2014 The html5ever Project Developers
+- [idna 1.1.0](https://crates.io/crates/idna/1.1.0): Copyright (c) 2013-2025 The rust-url developers
+- [idna_adapter 1.2.2](https://crates.io/crates/idna_adapter/1.2.2): Copyright (c) The rust-url developers
+- [indexmap 2.14.2](https://crates.io/crates/indexmap/2.14.2): Copyright (c) 2016--2017
+- [is_terminal_polyfill 1.70.2](https://crates.io/crates/is_terminal_polyfill/1.70.2): Copyright (c) Individual contributors
+- [itertools 0.15.0](https://crates.io/crates/itertools/0.15.0): Copyright (c) 2015
+- [itoa 1.0.18](https://crates.io/crates/itoa/1.0.18)
+- [js-sys 0.3.106](https://crates.io/crates/js-sys/0.3.106): Copyright (c) 2014 Alex Crichton
+- [lazy_static 1.5.1](https://crates.io/crates/lazy_static/1.5.1)
+- [lock_api 0.4.14](https://crates.io/crates/lock_api/0.4.14): Copyright (c) 2016 The Rust Project Developers
+- [log 0.4.34](https://crates.io/crates/log/0.4.34): Copyright (c) 2014 The Rust Project Developers
+- [louds-rs 0.7.0](https://crates.io/crates/louds-rs/0.7.0): Copyright (c) 2019 Sho Nakatani
+- [maplit 1.0.2](https://crates.io/crates/maplit/1.0.2): Copyright (c) 2015
+- [markup5ever 0.40.0](https://crates.io/crates/markup5ever/0.40.0): Copyright (c) 2014 The html5ever Project Developers
+- [num-traits 0.2.19](https://crates.io/crates/num-traits/0.2.19): Copyright (c) 2014 The Rust Project Developers
+- [once_cell 1.21.4](https://crates.io/crates/once_cell/1.21.4)
+- [parking_lot 0.12.5](https://crates.io/crates/parking_lot/0.12.5): Copyright (c) 2016 The Rust Project Developers
+- [parking_lot_core 0.9.12](https://crates.io/crates/parking_lot_core/0.9.12): Copyright (c) 2016 The Rust Project Developers
+- [percent-encoding 2.3.2](https://crates.io/crates/percent-encoding/2.3.2): Copyright (c) 2013-2025 The rust-url developers
+- [pin-project-lite 0.2.17](https://crates.io/crates/pin-project-lite/0.2.17)
+- [rayon 1.12.0](https://crates.io/crates/rayon/1.12.0): Copyright (c) 2010 The Rust Project Developers
+- [rayon-core 1.13.0](https://crates.io/crates/rayon-core/1.13.0): Copyright (c) 2010 The Rust Project Developers
+- [regex 1.13.1](https://crates.io/crates/regex/1.13.1): Copyright (c) 2014 The Rust Project Developers
+- [regex-automata 0.4.18](https://crates.io/crates/regex-automata/0.4.18): Copyright (c) 2014 The Rust Project Developers
+- [regex-syntax 0.8.11](https://crates.io/crates/regex-syntax/0.8.11): Copyright (c) 2014 The Rust Project Developers
+- [rs-conllu 0.3.0](https://crates.io/crates/rs-conllu/0.3.0)
+- [scopeguard 1.2.0](https://crates.io/crates/scopeguard/1.2.0): Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
+- [serde 1.0.229](https://crates.io/crates/serde/1.0.229)
+- [serde_core 1.0.229](https://crates.io/crates/serde_core/1.0.229)
+- [serde_json 1.0.154](https://crates.io/crates/serde_json/1.0.154)
+- [siphasher 1.0.4](https://crates.io/crates/siphasher/1.0.4): Copyright 2012-2016 The Rust Project Developers.; Copyright 2016-2026 Frank Denis.
+- [smallvec 1.16.3](https://crates.io/crates/smallvec/1.16.3): Copyright (c) 2018 The Servo Project Developers
+- [stable_deref_trait 1.2.1](https://crates.io/crates/stable_deref_trait/1.2.1): Copyright (c) 2017 Robert Grosse
+- [string_cache 0.11.0](https://crates.io/crates/string_cache/0.11.0): Copyright (c) 2012-2013 Mozilla Foundation
+- [tendril 0.5.1](https://crates.io/crates/tendril/0.5.1): Copyright (c) 2015 Keegan McAllister
+- [thiserror 1.0.69](https://crates.io/crates/thiserror/1.0.69)
+- [thiserror 2.0.21](https://crates.io/crates/thiserror/2.0.21)
+- [thread_local 1.1.10](https://crates.io/crates/thread_local/1.1.10): Copyright (c) 2016 The Rust Project Developers
+- [tracing-wasm 0.2.1](https://crates.io/crates/tracing-wasm/0.2.1): Copyright (c) 2020 Story.ai
+- [trie-rs 0.4.2](https://crates.io/crates/trie-rs/0.4.2): Copyright (c) 2019 Sho Nakatani
+- [typed-path 0.12.3](https://crates.io/crates/typed-path/0.12.3)
+- [unicase 2.10.0](https://crates.io/crates/unicase/2.10.0): Copyright (c) 2014-2026 Sean McArthur
+- [unicode-ident 1.0.27](https://crates.io/crates/unicode-ident/1.0.27): Copyright © 1991-2023 Unicode, Inc.
+- [unicode-script 0.5.8](https://crates.io/crates/unicode-script/0.5.8): Copyright (c) 2019 Manish Goregaokar
+- [unicode-width 0.2.2](https://crates.io/crates/unicode-width/0.2.2): Copyright (c) 2015 The Rust Project Developers
+- [url 2.5.8](https://crates.io/crates/url/2.5.8): Copyright (c) 2013-2025 The rust-url developers
+- [utf8_iter 1.0.4](https://crates.io/crates/utf8_iter/1.0.4): Copyright Mozilla Foundation
+- [utf8parse 0.2.2](https://crates.io/crates/utf8parse/0.2.2): Copyright (c) 2016 Joe Wilm
+- [uuid 1.28.0](https://crates.io/crates/uuid/1.28.0): Copyright (c) 2014 The Rust Project Developers; Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon
+- [wasm-bindgen 0.2.129](https://crates.io/crates/wasm-bindgen/0.2.129): Copyright (c) 2014 Alex Crichton
+- [wasm-bindgen-shared 0.2.129](https://crates.io/crates/wasm-bindgen-shared/0.2.129): Copyright (c) 2014 Alex Crichton
+- [web-time 1.1.0](https://crates.io/crates/web-time/1.1.0): Copyright (c) 2023 dAxpeDDa
+- [web_atoms 0.3.0](https://crates.io/crates/web_atoms/0.3.0): Copyright (c) 2014 The html5ever Project Developers
+- [zerocopy 0.8.63](https://crates.io/crates/zerocopy/0.8.63): Copyright 2019 The Fuchsia Authors.; Copyright 2023 The Fuchsia Authors
+- [zopfli 0.8.4](https://crates.io/crates/zopfli/0.8.4)
+
+The Rust standard library is included as well: Copyright (c) The Rust Project Contributors, https://github.com/rust-lang/rust.
 
 ### Apache License 2.0
 
@@ -322,6 +411,609 @@ Apache License
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+```
+
+### Libraries used under the MIT License
+
+- [boxcar 0.2.14](https://crates.io/crates/boxcar/0.2.14)
+- [cached 2.0.2](https://crates.io/crates/cached/2.0.2): Copyright (c) 2017 James Kominick
+- [cached_proc_macro_types 1.0.0](https://crates.io/crates/cached_proc_macro_types/1.0.0): Copyright (c) 2017 James Kominick
+- [derive_more 1.0.0](https://crates.io/crates/derive_more/1.0.0): Copyright (c) 2016 Jelte Fennema
+- [levenshtein_automata 0.2.1](https://crates.io/crates/levenshtein_automata/0.2.1): Copyright (c) 2018 Paul Masurel
+- [lru 0.18.5](https://crates.io/crates/lru/0.18.5): Copyright (c) 2016 Jerome Froelich
+- [new_debug_unreachable 1.0.6](https://crates.io/crates/new_debug_unreachable/1.0.6): Copyright (c) 2015 Jonathan Reem
+- [ordered-float 5.5.0](https://crates.io/crates/ordered-float/5.5.0): Copyright (c) 2015 Jonathan Reem
+- [phf 0.14.0](https://crates.io/crates/phf/0.14.0): Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+- [phf_shared 0.14.0](https://crates.io/crates/phf_shared/0.14.0): Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+- [precomputed-hash 0.1.1](https://crates.io/crates/precomputed-hash/0.1.1): Copyright (c) 2017 Emilio Cobos Álvarez
+- [pulldown-cmark 0.13.4](https://crates.io/crates/pulldown-cmark/0.13.4): Copyright 2015 Google Inc. All rights reserved.
+- [pulldown-cmark-escape 0.11.0](https://crates.io/crates/pulldown-cmark-escape/0.11.0): Copyright 2015 Google Inc. All rights reserved.
+- [ruzstd 0.9.1](https://crates.io/crates/ruzstd/0.9.1): Copyright (c) 2019 Moritz Borcherding
+- [serde-wasm-bindgen 0.6.5](https://crates.io/crates/serde-wasm-bindgen/0.6.5): Copyright (c) 2019 Cloudflare, Inc.
+- [sharded-slab 0.1.7](https://crates.io/crates/sharded-slab/0.1.7): Copyright (c) 2019 Eliza Weisman
+- [simd-adler32 0.3.10](https://crates.io/crates/simd-adler32/0.3.10): Copyright (c) 2021 Marvin Countryman
+- [slab 0.4.12](https://crates.io/crates/slab/0.4.12): Copyright (c) 2019 Carl Lerche
+- [strsim 0.11.1](https://crates.io/crates/strsim/0.11.1): Copyright (c) 2015 Danny Guo; Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com>; Copyright (c) 2018 Akash Kurdekar
+- [strum 0.28.0](https://crates.io/crates/strum/0.28.0): Copyright (c) 2019 Peter Glotfelty
+- [tracing 0.1.44](https://crates.io/crates/tracing/0.1.44): Copyright (c) 2019 Tokio Contributors
+- [tracing-core 0.1.36](https://crates.io/crates/tracing-core/0.1.36): Copyright (c) 2019 Tokio Contributors
+- [tracing-subscriber 0.3.23](https://crates.io/crates/tracing-subscriber/0.3.23): Copyright (c) 2019 Tokio Contributors
+- [twox-hash 2.1.5](https://crates.io/crates/twox-hash/2.1.5): Copyright (c) 2015 Jake Goulding
+- [unicode-blocks 0.1.10](https://crates.io/crates/unicode-blocks/0.1.10): Copyright (c) 2020 magiclen.org (Ron Li)
+- [zip 8.6.0](https://crates.io/crates/zip/8.6.0): Copyright (c) 2014 Mathijs van de Nes
+- [zmij 1.0.23](https://crates.io/crates/zmij/1.0.23)
+
+```
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### Libraries used under the Unlicense (public domain) or the MIT License
+
+- [aho-corasick 1.1.5](https://crates.io/crates/aho-corasick/1.1.5): Copyright (c) 2015 Andrew Gallant
+- [fst 0.4.7](https://crates.io/crates/fst/0.4.7): Copyright (c) 2015 Andrew Gallant
+- [memchr 2.8.3](https://crates.io/crates/memchr/2.8.3): Copyright (c) 2015 Andrew Gallant
+- [same-file 1.0.6](https://crates.io/crates/same-file/1.0.6): Copyright (c) 2017 Andrew Gallant
+- [walkdir 2.5.0](https://crates.io/crates/walkdir/2.5.0): Copyright (c) 2015 Andrew Gallant
+
+```
+The MIT License (MIT)
+
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+### Libraries used under the Unicode License
+
+- [icu_collections 2.3.0](https://crates.io/crates/icu_collections/2.3.0): Copyright © 2020-2024 Unicode, Inc.
+- [icu_locale_core 2.3.0](https://crates.io/crates/icu_locale_core/2.3.0): Copyright © 2020-2024 Unicode, Inc.
+- [icu_normalizer 2.3.0](https://crates.io/crates/icu_normalizer/2.3.0): Copyright © 2020-2024 Unicode, Inc.
+- [icu_normalizer_data 2.3.0](https://crates.io/crates/icu_normalizer_data/2.3.0): Copyright © 2020-2024 Unicode, Inc.
+- [icu_properties 2.3.0](https://crates.io/crates/icu_properties/2.3.0): Copyright © 2020-2024 Unicode, Inc.
+- [icu_properties_data 2.3.0](https://crates.io/crates/icu_properties_data/2.3.0): Copyright © 2020-2024 Unicode, Inc.
+- [icu_provider 2.3.1](https://crates.io/crates/icu_provider/2.3.1): Copyright © 2020-2024 Unicode, Inc.
+- [litemap 0.8.3](https://crates.io/crates/litemap/0.8.3): Copyright © 2020-2024 Unicode, Inc.
+- [potential_utf 0.1.6](https://crates.io/crates/potential_utf/0.1.6): Copyright © 2020-2024 Unicode, Inc.
+- [tinystr 0.8.4](https://crates.io/crates/tinystr/0.8.4): Copyright © 2020-2024 Unicode, Inc.
+- [unicode-ident 1.0.27](https://crates.io/crates/unicode-ident/1.0.27): Copyright © 1991-2023 Unicode, Inc.
+- [writeable 0.6.4](https://crates.io/crates/writeable/0.6.4): Copyright © 2020-2024 Unicode, Inc.
+- [yoke 0.8.3](https://crates.io/crates/yoke/0.8.3): Copyright © 2020-2024 Unicode, Inc.
+- [zerofrom 0.1.8](https://crates.io/crates/zerofrom/0.1.8): Copyright © 2020-2024 Unicode, Inc.
+- [zerotrie 0.2.5](https://crates.io/crates/zerotrie/0.2.5): Copyright © 2020-2024 Unicode, Inc.
+- [zerovec 0.11.8](https://crates.io/crates/zerovec/0.11.8): Copyright © 2020-2024 Unicode, Inc.
+
+Text for icu_collections 2.3.0, icu_locale_core 2.3.0, icu_normalizer 2.3.0, icu_normalizer_data 2.3.0, icu_properties 2.3.0, icu_properties_data 2.3.0, icu_provider 2.3.1, litemap 0.8.3, potential_utf 0.1.6, tinystr 0.8.4, writeable 0.6.4, yoke 0.8.3, zerofrom 0.1.8, zerotrie 0.2.5, zerovec 0.11.8:
+
+```
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+SPDX-License-Identifier: Unicode-3.0
+
+—
+
+Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
+ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
+```
+
+Text for unicode-ident 1.0.27:
+
+```
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+```
+
+### Libraries used under the zlib License
+
+- [foldhash 0.2.0](https://crates.io/crates/foldhash/0.2.0): Copyright (c) 2024 Orson Peters
+- [zlib-rs 0.6.8](https://crates.io/crates/zlib-rs/0.6.8): (C) 2024 Trifecta Tech Foundation
+
+```
+This software is provided 'as-is', without any express or implied warranty. In
+no event will the authors be held liable for any damages arising from the use of
+this software.
+
+Permission is granted to anyone to use this software for any purpose, including
+commercial applications, and to alter it and redistribute it freely, subject to
+the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not claim
+    that you wrote the original software. If you use this software in a product,
+    an acknowledgment in the product documentation would be appreciated but is
+    not required.
+
+2. Altered source versions must be plainly marked as such, and must not be
+    misrepresented as being the original software.
+
+3. This notice may not be removed or altered from any source distribution.
+```
+
+### Libraries used under the Mozilla Public License 2.0
+
+These two are used exactly as published. Their source code is free to download from the links, and stays under the Mozilla Public License.
+
+- [cssparser 0.38.0](https://crates.io/crates/cssparser/0.38.0)
+- [dtoa-short 0.3.5](https://crates.io/crates/dtoa-short/0.3.5)
+
+```
+Mozilla Public License Version 2.0
+==================================
+
+1. Definitions
+--------------
+
+1.1. "Contributor"
+    means each individual or legal entity that creates, contributes to
+    the creation of, or owns Covered Software.
+
+1.2. "Contributor Version"
+    means the combination of the Contributions of others (if any) used
+    by a Contributor and that particular Contributor's Contribution.
+
+1.3. "Contribution"
+    means Covered Software of a particular Contributor.
+
+1.4. "Covered Software"
+    means Source Code Form to which the initial Contributor has attached
+    the notice in Exhibit A, the Executable Form of such Source Code
+    Form, and Modifications of such Source Code Form, in each case
+    including portions thereof.
+
+1.5. "Incompatible With Secondary Licenses"
+    means
+
+    (a) that the initial Contributor has attached the notice described
+        in Exhibit B to the Covered Software; or
+
+    (b) that the Covered Software was made available under the terms of
+        version 1.1 or earlier of the License, but not also under the
+        terms of a Secondary License.
+
+1.6. "Executable Form"
+    means any form of the work other than Source Code Form.
+
+1.7. "Larger Work"
+    means a work that combines Covered Software with other material, in
+    a separate file or files, that is not Covered Software.
+
+1.8. "License"
+    means this document.
+
+1.9. "Licensable"
+    means having the right to grant, to the maximum extent possible,
+    whether at the time of the initial grant or subsequently, any and
+    all of the rights conveyed by this License.
+
+1.10. "Modifications"
+    means any of the following:
+
+    (a) any file in Source Code Form that results from an addition to,
+        deletion from, or modification of the contents of Covered
+        Software; or
+
+    (b) any new file in Source Code Form that contains any Covered
+        Software.
+
+1.11. "Patent Claims" of a Contributor
+    means any patent claim(s), including without limitation, method,
+    process, and apparatus claims, in any patent Licensable by such
+    Contributor that would be infringed, but for the grant of the
+    License, by the making, using, selling, offering for sale, having
+    made, import, or transfer of either its Contributions or its
+    Contributor Version.
+
+1.12. "Secondary License"
+    means either the GNU General Public License, Version 2.0, the GNU
+    Lesser General Public License, Version 2.1, the GNU Affero General
+    Public License, Version 3.0, or any later versions of those
+    licenses.
+
+1.13. "Source Code Form"
+    means the form of the work preferred for making modifications.
+
+1.14. "You" (or "Your")
+    means an individual or a legal entity exercising rights under this
+    License. For legal entities, "You" includes any entity that
+    controls, is controlled by, or is under common control with You. For
+    purposes of this definition, "control" means (a) the power, direct
+    or indirect, to cause the direction or management of such entity,
+    whether by contract or otherwise, or (b) ownership of more than
+    fifty percent (50%) of the outstanding shares or beneficial
+    ownership of such entity.
+
+2. License Grants and Conditions
+--------------------------------
+
+2.1. Grants
+
+Each Contributor hereby grants You a world-wide, royalty-free,
+non-exclusive license:
+
+(a) under intellectual property rights (other than patent or trademark)
+    Licensable by such Contributor to use, reproduce, make available,
+    modify, display, perform, distribute, and otherwise exploit its
+    Contributions, either on an unmodified basis, with Modifications, or
+    as part of a Larger Work; and
+
+(b) under Patent Claims of such Contributor to make, use, sell, offer
+    for sale, have made, import, and otherwise transfer either its
+    Contributions or its Contributor Version.
+
+2.2. Effective Date
+
+The licenses granted in Section 2.1 with respect to any Contribution
+become effective for each Contribution on the date the Contributor first
+distributes such Contribution.
+
+2.3. Limitations on Grant Scope
+
+The licenses granted in this Section 2 are the only rights granted under
+this License. No additional rights or licenses will be implied from the
+distribution or licensing of Covered Software under this License.
+Notwithstanding Section 2.1(b) above, no patent license is granted by a
+Contributor:
+
+(a) for any code that a Contributor has removed from Covered Software;
+    or
+
+(b) for infringements caused by: (i) Your and any other third party's
+    modifications of Covered Software, or (ii) the combination of its
+    Contributions with other software (except as part of its Contributor
+    Version); or
+
+(c) under Patent Claims infringed by Covered Software in the absence of
+    its Contributions.
+
+This License does not grant any rights in the trademarks, service marks,
+or logos of any Contributor (except as may be necessary to comply with
+the notice requirements in Section 3.4).
+
+2.4. Subsequent Licenses
+
+No Contributor makes additional grants as a result of Your choice to
+distribute the Covered Software under a subsequent version of this
+License (see Section 10.2) or under the terms of a Secondary License (if
+permitted under the terms of Section 3.3).
+
+2.5. Representation
+
+Each Contributor represents that the Contributor believes its
+Contributions are its original creation(s) or it has sufficient rights
+to grant the rights to its Contributions conveyed by this License.
+
+2.6. Fair Use
+
+This License is not intended to limit any rights You have under
+applicable copyright doctrines of fair use, fair dealing, or other
+equivalents.
+
+2.7. Conditions
+
+Sections 3.1, 3.2, 3.3, and 3.4 are conditions of the licenses granted
+in Section 2.1.
+
+3. Responsibilities
+-------------------
+
+3.1. Distribution of Source Form
+
+All distribution of Covered Software in Source Code Form, including any
+Modifications that You create or to which You contribute, must be under
+the terms of this License. You must inform recipients that the Source
+Code Form of the Covered Software is governed by the terms of this
+License, and how they can obtain a copy of this License. You may not
+attempt to alter or restrict the recipients' rights in the Source Code
+Form.
+
+3.2. Distribution of Executable Form
+
+If You distribute Covered Software in Executable Form then:
+
+(a) such Covered Software must also be made available in Source Code
+    Form, as described in Section 3.1, and You must inform recipients of
+    the Executable Form how they can obtain a copy of such Source Code
+    Form by reasonable means in a timely manner, at a charge no more
+    than the cost of distribution to the recipient; and
+
+(b) You may distribute such Executable Form under the terms of this
+    License, or sublicense it under different terms, provided that the
+    license for the Executable Form does not attempt to limit or alter
+    the recipients' rights in the Source Code Form under this License.
+
+3.3. Distribution of a Larger Work
+
+You may create and distribute a Larger Work under terms of Your choice,
+provided that You also comply with the requirements of this License for
+the Covered Software. If the Larger Work is a combination of Covered
+Software with a work governed by one or more Secondary Licenses, and the
+Covered Software is not Incompatible With Secondary Licenses, this
+License permits You to additionally distribute such Covered Software
+under the terms of such Secondary License(s), so that the recipient of
+the Larger Work may, at their option, further distribute the Covered
+Software under the terms of either this License or such Secondary
+License(s).
+
+3.4. Notices
+
+You may not remove or alter the substance of any license notices
+(including copyright notices, patent notices, disclaimers of warranty,
+or limitations of liability) contained within the Source Code Form of
+the Covered Software, except that You may alter any license notices to
+the extent required to remedy known factual inaccuracies.
+
+3.5. Application of Additional Terms
+
+You may choose to offer, and to charge a fee for, warranty, support,
+indemnity or liability obligations to one or more recipients of Covered
+Software. However, You may do so only on Your own behalf, and not on
+behalf of any Contributor. You must make it absolutely clear that any
+such warranty, support, indemnity, or liability obligation is offered by
+You alone, and You hereby agree to indemnify every Contributor for any
+liability incurred by such Contributor as a result of warranty, support,
+indemnity or liability terms You offer. You may include additional
+disclaimers of warranty and limitations of liability specific to any
+jurisdiction.
+
+4. Inability to Comply Due to Statute or Regulation
+---------------------------------------------------
+
+If it is impossible for You to comply with any of the terms of this
+License with respect to some or all of the Covered Software due to
+statute, judicial order, or regulation then You must: (a) comply with
+the terms of this License to the maximum extent possible; and (b)
+describe the limitations and the code they affect. Such description must
+be placed in a text file included with all distributions of the Covered
+Software under this License. Except to the extent prohibited by statute
+or regulation, such description must be sufficiently detailed for a
+recipient of ordinary skill to be able to understand it.
+
+5. Termination
+--------------
+
+5.1. The rights granted under this License will terminate automatically
+if You fail to comply with any of its terms. However, if You become
+compliant, then the rights granted under this License from a particular
+Contributor are reinstated (a) provisionally, unless and until such
+Contributor explicitly and finally terminates Your grants, and (b) on an
+ongoing basis, if such Contributor fails to notify You of the
+non-compliance by some reasonable means prior to 60 days after You have
+come back into compliance. Moreover, Your grants from a particular
+Contributor are reinstated on an ongoing basis if such Contributor
+notifies You of the non-compliance by some reasonable means, this is the
+first time You have received notice of non-compliance with this License
+from such Contributor, and You become compliant prior to 30 days after
+Your receipt of the notice.
+
+5.2. If You initiate litigation against any entity by asserting a patent
+infringement claim (excluding declaratory judgment actions,
+counter-claims, and cross-claims) alleging that a Contributor Version
+directly or indirectly infringes any patent, then the rights granted to
+You by any and all Contributors for the Covered Software under Section
+2.1 of this License shall terminate.
+
+5.3. In the event of termination under Sections 5.1 or 5.2 above, all
+end user license agreements (excluding distributors and resellers) which
+have been validly granted by You or Your distributors under this License
+prior to termination shall survive termination.
+
+************************************************************************
+*                                                                      *
+*  6. Disclaimer of Warranty                                           *
+*  -------------------------                                           *
+*                                                                      *
+*  Covered Software is provided under this License on an "as is"       *
+*  basis, without warranty of any kind, either expressed, implied, or  *
+*  statutory, including, without limitation, warranties that the       *
+*  Covered Software is free of defects, merchantable, fit for a        *
+*  particular purpose or non-infringing. The entire risk as to the     *
+*  quality and performance of the Covered Software is with You.        *
+*  Should any Covered Software prove defective in any respect, You     *
+*  (not any Contributor) assume the cost of any necessary servicing,   *
+*  repair, or correction. This disclaimer of warranty constitutes an   *
+*  essential part of this License. No use of any Covered Software is   *
+*  authorized under this License except under this disclaimer.         *
+*                                                                      *
+************************************************************************
+
+************************************************************************
+*                                                                      *
+*  7. Limitation of Liability                                          *
+*  --------------------------                                          *
+*                                                                      *
+*  Under no circumstances and under no legal theory, whether tort      *
+*  (including negligence), contract, or otherwise, shall any           *
+*  Contributor, or anyone who distributes Covered Software as          *
+*  permitted above, be liable to You for any direct, indirect,         *
+*  special, incidental, or consequential damages of any character      *
+*  including, without limitation, damages for lost profits, loss of    *
+*  goodwill, work stoppage, computer failure or malfunction, or any    *
+*  and all other commercial damages or losses, even if such party      *
+*  shall have been informed of the possibility of such damages. This   *
+*  limitation of liability shall not apply to liability for death or   *
+*  personal injury resulting from such party's negligence to the       *
+*  extent applicable law prohibits such limitation. Some               *
+*  jurisdictions do not allow the exclusion or limitation of           *
+*  incidental or consequential damages, so this exclusion and          *
+*  limitation may not apply to You.                                    *
+*                                                                      *
+************************************************************************
+
+8. Litigation
+-------------
+
+Any litigation relating to this License may be brought only in the
+courts of a jurisdiction where the defendant maintains its principal
+place of business and such litigation shall be governed by laws of that
+jurisdiction, without reference to its conflict-of-law provisions.
+Nothing in this Section shall prevent a party's ability to bring
+cross-claims or counter-claims.
+
+9. Miscellaneous
+----------------
+
+This License represents the complete agreement concerning the subject
+matter hereof. If any provision of this License is held to be
+unenforceable, such provision shall be reformed only to the extent
+necessary to make it enforceable. Any law or regulation which provides
+that the language of a contract shall be construed against the drafter
+shall not be used to construe this License against a Contributor.
+
+10. Versions of the License
+---------------------------
+
+10.1. New Versions
+
+Mozilla Foundation is the license steward. Except as provided in Section
+10.3, no one other than the license steward has the right to modify or
+publish new versions of this License. Each version will be given a
+distinguishing version number.
+
+10.2. Effect of New Versions
+
+You may distribute the Covered Software under the terms of the version
+of the License under which You originally received the Covered Software,
+or under the terms of any subsequent version published by the license
+steward.
+
+10.3. Modified Versions
+
+If you create software not governed by this License, and you want to
+create a new license for such software, you may create and use a
+modified version of this License if you rename the license and remove
+any references to the name of the license steward (except to note that
+such modified license differs from this License).
+
+10.4. Distributing Source Code Form that is Incompatible With Secondary
+Licenses
+
+If You choose to distribute Source Code Form that is Incompatible With
+Secondary Licenses under the terms of this version of the License, the
+notice described in Exhibit B of this License must be attached.
+
+Exhibit A - Source Code Form License Notice
+-------------------------------------------
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+If it is not possible or desirable to put the notice in a particular
+file, then You may include the notice in a location (such as a LICENSE
+file in a relevant directory) where a recipient would be likely to look
+for such a notice.
+
+You may add additional accurate notices of copyright ownership.
+
+Exhibit B - "Incompatible With Secondary Licenses" Notice
+---------------------------------------------------------
+
+  This Source Code Form is "Incompatible With Secondary Licenses", as
+  defined by the Mozilla Public License, v. 2.0.
 ```
 
 ### Notice for SCOWL

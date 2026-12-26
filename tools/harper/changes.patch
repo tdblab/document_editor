@@ -1,0 +1,183 @@
+--- a/harper-brill/src/lib.rs
++++ b/harper-brill/src/lib.rs
+@@ -1,58 +1,69 @@
+-use std::num::NonZero;
++//! Part-of-speech tags and noun phrases for Harper.
++//!
++//! Changed for Document Editor, December 2026. The original models were trained on collections with
++//! mixed licenses. They are replaced here by a tagger trained only on MASC, which is free for any
++//! use, and by noun phrase rules that need no training data at all.
+ use std::rc::Rc;
+ use std::sync::{Arc, LazyLock};
+ 
+-pub use harper_pos_utils::{
+-    BrillChunker, BrillTagger, BurnChunkerCpu, CachedChunker, Chunker, FreqDict, Tagger, UPOS,
+-};
++pub use harper_pos_utils::{BrillTagger, Chunker, FreqDict, Tagger, UPOS};
+ 
+-const BRILL_TAGGER_SOURCE: &str = include_str!("../trained_tagger_model.json");
++const TAGGER_SOURCE: &str = include_str!("../tagger.json");
+ 
+ static BRILL_TAGGER: LazyLock<Arc<BrillTagger<FreqDict>>> =
+-    LazyLock::new(|| Arc::new(uncached_brill_tagger()));
++    LazyLock::new(|| Arc::new(serde_json::from_str(TAGGER_SOURCE).unwrap()));
+ 
+-fn uncached_brill_tagger() -> BrillTagger<FreqDict> {
+-    serde_json::from_str(BRILL_TAGGER_SOURCE).unwrap()
+-}
+-
+-/// Get a copy of a shared, lazily-initialized [`BrillTagger`]. There will be only one instance
+-/// per-process.
++/// Get a copy of a shared, lazily-initialized [`BrillTagger`].
+ pub fn brill_tagger() -> Arc<BrillTagger<FreqDict>> {
+     (*BRILL_TAGGER).clone()
+ }
+ 
+-const BRILL_CHUNKER_SOURCE: &str = include_str!("../trained_chunker_model.json");
+-
+-static BRILL_CHUNKER: LazyLock<Arc<BrillChunker>> =
+-    LazyLock::new(|| Arc::new(uncached_brill_chunker()));
+-
+-fn uncached_brill_chunker() -> BrillChunker {
+-    serde_json::from_str(BRILL_CHUNKER_SOURCE).unwrap()
+-}
+-
+-/// Get a copy of a shared, lazily-initialized [`BrillChunker`]. There will be only one instance
+-/// per-process.
+-pub fn brill_chunker() -> Arc<BrillChunker> {
+-    (*BRILL_CHUNKER).clone()
+-}
+-
+-const BURN_CHUNKER_VOCAB: &[u8; 627993] = include_bytes!("../finished_chunker/vocab.json");
+-const BURN_CHUNKER_BIN: &[u8; 806312] = include_bytes!("../finished_chunker/model.mpk");
+-
+-thread_local! {
+-    static BURN_CHUNKER: Rc<CachedChunker<BurnChunkerCpu>> =  Rc::new(uncached_burn_chunker());
+-}
+-
+-fn uncached_burn_chunker() -> CachedChunker<BurnChunkerCpu> {
+-    CachedChunker::new(
+-        BurnChunkerCpu::load_from_bytes_cpu(BURN_CHUNKER_BIN, BURN_CHUNKER_VOCAB, 6, 0.3),
+-        NonZero::new(10000).unwrap(),
+-    )
+-}
+-
+-/// Get a copy of a shared, lazily-initialized [`BurnChunkerCpu`]. There will be only one instance
+-/// per-process. Since neural net inference is extremely expensive, this chunker is memoized as
+-/// well.
+-pub fn burn_chunker() -> Rc<CachedChunker<BurnChunkerCpu>> {
+-    (BURN_CHUNKER).with(|c| c.clone())
++/// Finds noun phrases from the tags alone: an optional determiner, then numbers and adjectives,
++/// then one or more nouns. A pronoun is a phrase of its own.
++pub struct PhraseRules;
++
++impl Chunker for PhraseRules {
++    fn chunk_sentence(&self, sentence: &[String], tags: &[Option<UPOS>]) -> Vec<bool> {
++        let n = sentence.len();
++        let mut out = vec![false; n];
++        let tag = |i: usize| tags.get(i).copied().flatten();
++        let mut i = 0;
++        while i < n {
++            // The longest run of words that can stand inside a phrase. Words the tagger does not
++            // know count as nouns, because that is what most rare words are.
++            let start = i;
++            let mut end = None;
++            let mut j = i;
++            if tag(j) == Some(UPOS::DET) {
++                j += 1;
++            }
++            while j < n {
++                match tag(j) {
++                    Some(UPOS::ADJ | UPOS::NUM) => {}
++                    Some(UPOS::NOUN | UPOS::PROPN) => end = Some(j),
++                    Some(UPOS::PRON) if j == start => {
++                        end = Some(j);
++                        j += 1;
++                        break;
++                    }
++                    None if sentence[j].chars().any(char::is_alphabetic) => end = Some(j),
++                    _ => break,
++                }
++                j += 1;
++            }
++            match end {
++                Some(e) => {
++                    out[start..=e].fill(true);
++                    i = e + 1;
++                }
++                None => i += 1,
++            }
++        }
++        out
++    }
++}
++
++/// Get the noun phrase finder.
++pub fn phrase_rules() -> Rc<PhraseRules> {
++    Rc::new(PhraseRules)
+ }
+--- a/harper-core/src/document.rs
++++ b/harper-core/src/document.rs
+@@ -2,7 +2,7 @@
+ use std::collections::VecDeque;
+ use std::fmt::Display;
+ 
+-use harper_brill::{Chunker, Tagger, brill_tagger, burn_chunker};
++use harper_brill::{Chunker, Tagger, brill_tagger, phrase_rules};
+ use itertools::Itertools;
+ 
+ use crate::expr::{Expr, ExprExt, FirstMatchOf, Repeating, SequenceExpr};
+@@ -175,7 +175,7 @@
+     fn parse(&mut self, dictionary: &impl Dictionary) {
+         self.apply_fixups();
+ 
+-        let chunker = burn_chunker();
++        let chunker = phrase_rules();
+         let tagger = brill_tagger();
+ 
+         for sent in self.tokens.iter_sentences_mut() {
+--- a/harper-pos-utils/Cargo.toml
++++ b/harper-pos-utils/Cargo.toml
+@@ -14,13 +14,11 @@
+ serde = { version = "1.0.228", features = ["derive"] }
+ is-macro = "0.3.7"
+ rand = { version = "0.10.1", optional = true }
+-burn = { version = "0.19.1", default-features = false, features = ["std"] }
+-burn-ndarray = { version = "0.19.0", default-features = false }
+ serde_json = "1.0.150"
+ lru = "0.18.0"
+ rayon = { version = "1.12.0", optional = true }
+ 
+ [features]
+ default = []
+-training = ["dep:rand", "burn/train", "burn/autodiff"]
++training = ["dep:rand"]
+ threaded = ["dep:rayon"]
+--- a/harper-pos-utils/src/chunker/mod.rs
++++ b/harper-pos-utils/src/chunker/mod.rs
+@@ -1,14 +1,12 @@
+ use crate::UPOS;
+ 
+ mod brill_chunker;
+-mod burn_chunker;
+ mod cached_chunker;
+ #[cfg(feature = "training")]
+ mod np_extraction;
+ mod upos_freq_dict;
+ 
+ pub use brill_chunker::BrillChunker;
+-pub use burn_chunker::{BurnChunker, BurnChunkerCpu};
+ pub use cached_chunker::CachedChunker;
+ pub use upos_freq_dict::UPOSFreqDict;
+ 
+--- a/harper-pos-utils/src/lib.rs
++++ b/harper-pos-utils/src/lib.rs
+@@ -8,7 +8,7 @@
+ mod word_counter;
+ 
+ pub use chunker::{
+-    BrillChunker, BurnChunker, BurnChunkerCpu, CachedChunker, Chunker, UPOSFreqDict,
++    BrillChunker, CachedChunker, Chunker, UPOSFreqDict,
+ };
+ pub use tagger::{BrillTagger, FreqDict, FreqDictBuilder, Tagger};
+ pub use upos::{UPOS, UPOSIter};
